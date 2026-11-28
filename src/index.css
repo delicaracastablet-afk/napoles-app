@@ -1,0 +1,30 @@
+* { box-sizing: border-box; }
+body { margin: 0; font-family: system-ui, Arial, sans-serif; background: #0f172a; color: #e2e8f0; }
+.app { max-width: 1000px; margin: 0 auto; padding: 12px; }
+.cabecera { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; justify-content: space-between; }
+.cabecera h1 { font-size: 1.3rem; margin: 4px 0; }
+.cabecera h1 span { color: #94a3b8; font-weight: normal; font-size: 0.9rem; }
+.estado { font-size: 0.8rem; background: #1e293b; padding: 6px 10px; border-radius: 20px; }
+.menu { display: flex; flex-wrap: wrap; gap: 6px; margin: 10px 0; }
+.menu button { background: #1e293b; color: #e2e8f0; border: 1px solid #334155; padding: 10px 14px; border-radius: 8px; cursor: pointer; font-size: 0.95rem; }
+.menu button.activo { background: #0ea5e9; border-color: #0ea5e9; color: #fff; font-weight: bold; }
+.tarjeta { background: #1e293b; border: 1px solid #334155; border-radius: 12px; padding: 16px; margin-bottom: 14px; overflow-x: auto; }
+.tarjeta h2 { margin-top: 0; font-size: 1.1rem; }
+.formulario { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 12px; }
+input, select { background: #0f172a; color: #e2e8f0; border: 1px solid #475569; border-radius: 8px; padding: 10px; font-size: 1rem; min-width: 110px; flex: 1; }
+button.primario { background: #0ea5e9; color: #fff; border: none; padding: 10px 18px; border-radius: 8px; font-weight: bold; cursor: pointer; }
+button.exito { background: #16a34a; color: #fff; border: none; padding: 10px 18px; border-radius: 8px; font-weight: bold; cursor: pointer; }
+button.peligro { background: #e11d48; color: #fff; border: none; padding: 6px 10px; border-radius: 6px; cursor: pointer; margin-left: 8px; }
+button:disabled { opacity: 0.5; cursor: not-allowed; }
+table { width: 100%; border-collapse: collapse; font-size: 0.9rem; }
+th, td { padding: 8px 6px; border-bottom: 1px solid #334155; text-align: left; }
+.num { text-align: right; font-variant-numeric: tabular-nums; }
+.vacio { color: #64748b; text-align: center; }
+.nota { color: #94a3b8; font-size: 0.8rem; }
+.badge { padding: 3px 8px; border-radius: 12px; font-size: 0.75rem; margin-left: 8px; }
+.badge.pendiente { background: #f59e0b33; color: #fbbf24; }
+.badge.facturado { background: #16a34a33; color: #4ade80; }
+.badge.anulado { background: #e11d4833; color: #fb7185; }
+.fila-pedido { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 8px; padding: 10px 0; border-bottom: 1px solid #334155; }
+.asiento { margin-bottom: 16px; }
+footer { color: #475569; font-size: 0.75rem; text-align: center; margin: 16px 0; }
