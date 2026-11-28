@@ -34,8 +34,8 @@ export default function Productos() {
         <tbody>
           {Object.entries(productos).map(([id, p]) => (
             <tr key={id}>
-              <td>{p.codigo}</td>
-              <td>{p.nombre}</td>
+              <td>{String(p.codigo)}</td>
+              <td>{String(p.nombre)}</td>
               <td className="num">{money(Number(p.precio))}</td>
               <td className="num">{money(red(Number(p.precio) * tasa))}</td>
               <td className="num">{String(p.stock)}</td>

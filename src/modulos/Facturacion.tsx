@@ -69,9 +69,8 @@ export default function Facturacion() {
         {pendientes.map(([id, p]) => (
           <div key={id} className="fila-pedido">
             <div>
-              <b>{String(p.numero)}</b> · {String(p.clienteNombre)} · <b>${money(Number(p.total))}</b>
-              <div className="nota">IVA {ivaPct}% = ${money(red((Number(p.total) * ivaPct) / 100))}</div>
-            </div>
+             <b>{String(p.numero)}</b> · {String(p.clienteNombre)} · <b>${money(Number(p.total))}</b>
+           </div>
             <div className="formulario" style={{marginBottom: 0}}>
               <select
                 value={formas[id] ?? FORMAS[0]}
@@ -93,15 +92,15 @@ export default function Facturacion() {
           <tbody>
             {lista.map(([id, f]) => (
               <tr key={id}>
-                <td>{f.numero}</td>
-                <td>{f.fecha}</td>
-                <td>{f.clienteNombre}</td>
+                <td>{String(f.numero)}</td>
+                <td>{String(f.fecha)}</td>
+                <td>{String(f.clienteNombre)}</td>
                 <td className="num">{money(Number(f.base))}</td>
                 <td className="num">{money(Number(f.iva))}</td>
                 <td className="num">{money(Number(f.igtf))}</td>
                 <td className="num"><b>{money(Number(f.total))}</b></td>
                 <td className="num">{money(red(Number(f.total) * Number(f.tasa)))}</td>
-                <td>{f.formaPago}</td>
+                <td>{String(f.formaPago)}</td>
               </tr>
             ))}
           </tbody>
