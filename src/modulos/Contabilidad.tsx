@@ -85,9 +85,9 @@ export default function Contabilidad() {
           <tbody>
             {Object.entries(cuentas).map(([id, c]) => (
               <tr key={id}>
-                <td>{c.codigo}</td>
-                <td>{c.nombre}</td>
-                <td>{c.tipo}</td>
+                <td>{String(c.codigo)}</td>
+                <td>{String(c.nombre)}</td>
+                <td>{String(c.tipo)}</td>
                 <td><button className="peligro" onClick={() => store.delRow('cuentas', id)}>Borrar</button></td>
               </tr>
             ))}

@@ -31,9 +31,9 @@ export default function Clientes() {
         <tbody>
           {Object.entries(clientes).map(([id, c]) => (
             <tr key={id}>
-              <td>{c.rif}</td>
-              <td>{c.nombre}</td>
-              <td>{c.telefono}</td>
+              <td>{String(c.rif)}</td>
+              <td>{String(c.nombre)}</td>
+              <td>{String(c.telefono)}</td>
               <td><button className="peligro" onClick={() => store.delRow('clientes', id)}>Borrar</button></td>
             </tr>
           ))}
