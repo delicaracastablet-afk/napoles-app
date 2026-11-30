@@ -1,67 +1,66 @@
 import {useState} from 'react';
-import {useTable} from 'tinybase/ui-react';
-import {store} from '../store';
+import {useTable, useValue} from 'tinybase/ui-react';
+import {store, money, red} from '../store';
 
-export default function Proveedores() {
-  const proveedores = useTable('proveedores', store);
-  const [rif, setRif] = useState('');
+export default function Productos() {
+  const productos = useTable('productos', store);
+  const tasa = Number(useValue('tasaBCV', store) ?? 1);
+  const [codigo, setCodigo] = useState('');
   const [nombre, setNombre] = useState('');
-  const [telefono, setTelefono] = useState('');
-  const [direccion, setDireccion] = useState('');
-  const [email, setEmail] = useState('');
+  const [precio, setPrecio] = useState('');
+  const [stock, setStock] = useState('');
   const [editandoId, setEditandoId] = useState('');
 
   const limpiar = () => {
-    setRif(''); setNombre(''); setTelefono(''); setDireccion(''); setEmail(''); setEditandoId('');
+    setCodigo(''); setNombre(''); setPrecio(''); setStock(''); setEditandoId('');
   };
 
   const guardar = () => {
-    if (!rif || !nombre) {
-      alert('Completa RIF y nombre.');
+    if (!codigo || !nombre || !precio) {
+      alert('Completa código, nombre y precio.');
       return;
     }
-    const datos = {rif, nombre, telefono, direccion, email};
+    const datos = {codigo, nombre, precio: red(Number(precio)), stock: Number(stock) || 0};
     if (editandoId) {
-      store.setRow('proveedores', editandoId, datos);
+      store.setRow('productos', editandoId, datos);
     } else {
-      store.addRow('proveedores', datos);
+      store.addRow('productos', datos);
     }
     limpiar();
   };
 
   const editar = (id: string) => {
-    const p = proveedores[id];
+    const p = productos[id];
     if (!p) return;
-    setRif(String(p.rif)); setNombre(String(p.nombre)); setTelefono(String(p.telefono));
-    setDireccion(String(p.direccion)); setEmail(String(p.email)); setEditandoId(id);
+    setCodigo(String(p.codigo)); setNombre(String(p.nombre));
+    setPrecio(String(p.precio)); setStock(String(p.stock)); setEditandoId(id);
   };
 
   const borrar = (id: string) => {
-    if (confirm('¿Borrar este proveedor?')) store.delRow('proveedores', id);
+    if (confirm('¿Borrar este producto?')) store.delRow('productos', id);
   };
 
   return (
     <section className="tarjeta">
-      <h2>🏭 Proveedores {editandoId && <span className="badge pendiente">Editando</span>}</h2>
+      <h2>📦 Productos e Inventario {editandoId && <span className="badge pendiente">Editando</span>}</h2>
       <div className="formulario">
-        <input placeholder="RIF (ej. J-12345678-9)" value={rif} onChange={(e) => setRif(e.target.value)} />
-        <input placeholder="Nombre o razón social" value={nombre} onChange={(e) => setNombre(e.target.value)} />
-        <input placeholder="Teléfono" value={telefono} onChange={(e) => setTelefono(e.target.value)} />
-        <input placeholder="Correo electrónico" value={email} onChange={(e) => setEmail(e.target.value)} />
-        <input placeholder="Dirección completa" value={direccion} onChange={(e) => setDireccion(e.target.value)} style={{flexBasis: '100%'}} />
+        <input placeholder="Código" value={codigo} onChange={(e) => setCodigo(e.target.value)} />
+        <input placeholder="Nombre del producto" value={nombre} onChange={(e) => setNombre(e.target.value)} />
+        <input placeholder="Precio USD" type="number" min="0" step="0.01" value={precio} onChange={(e) => setPrecio(e.target.value)} />
+        <input placeholder="Existencia" type="number" min="0" value={stock} onChange={(e) => setStock(e.target.value)} />
         <button className="exito" onClick={guardar}>{editandoId ? '💾 Guardar cambios' : 'Añadir'}</button>
         {editandoId && <button className="peligro" onClick={limpiar}>Cancelar</button>}
       </div>
       <table>
-        <thead><tr><th>RIF</th><th>Nombre</th><th>Teléfono</th><th>Dirección</th><th>Email</th><th></th></tr></thead>
+        <thead><tr><th>Código</th><th>Producto</th><th>Precio $</th><th>Precio Bs</th><th>Stock</th><th></th></tr></thead>
         <tbody>
-          {Object.entries(proveedores).map(([id, p]) => (
+          {Object.entries(productos).map(([id, p]) => (
             <tr key={id}>
-              <td>{String(p.rif)}</td>
+              <td>{String(p.codigo)}</td>
               <td>{String(p.nombre)}</td>
-              <td>{String(p.telefono)}</td>
-              <td>{String(p.direccion)}</td>
-              <td>{String(p.email)}</td>
+              <td className="num">{money(Number(p.precio))}</td>
+              <td className="num">{money(red(Number(p.precio) * tasa))}</td>
+              <td className="num">{String(p.stock)}</td>
               <td style={{whiteSpace: 'nowrap'}}>
                 <button className="primario" style={{padding: '6px 10px'}} onClick={() => editar(id)}>Editar</button>
                 <button className="peligro" onClick={() => borrar(id)}>Borrar</button>
@@ -70,7 +69,7 @@ export default function Proveedores() {
           ))}
         </tbody>
       </table>
-      {Object.keys(proveedores).length === 0 && <p className="vacio">Aún no hay proveedores. Regístralos para usarlos en Cuentas por Pagar.</p>}
+      {Object.keys(productos).length === 0 && <p className="vacio">Aún no hay productos. Añade el primero arriba.</p>}
     </section>
   );
 }
