@@ -27,6 +27,7 @@ export const store = createMergeableStore()
       telefono: {type: 'string', default: ''},
       direccion: {type: 'string', default: ''},
       email: {type: 'string', default: ''},
+      zonaId: {type: 'string', default: ''},
     },
     proveedores: {
       rif: {type: 'string'},
@@ -34,6 +35,11 @@ export const store = createMergeableStore()
       telefono: {type: 'string', default: ''},
       direccion: {type: 'string', default: ''},
       email: {type: 'string', default: ''},
+    },
+    zonas: {
+      nombre: {type: 'string'},
+      descripcion: {type: 'string', default: ''},
+      creado: {type: 'number', default: 0},
     },
     pedidos: {
       numero: {type: 'string'},
@@ -44,6 +50,9 @@ export const store = createMergeableStore()
       total: {type: 'number', default: 0},
       estado: {type: 'string', default: 'Pendiente'},
       notaNumero: {type: 'string', default: ''},
+      vendedorId: {type: 'string', default: ''},
+      vendedorNombre: {type: 'string', default: ''},
+      zonaId: {type: 'string', default: ''},
       creado: {type: 'number', default: 0},
     },
     facturas: {
@@ -111,6 +120,7 @@ export const store = createMergeableStore()
       nombre: {type: 'string'},
       rol: {type: 'string', default: 'vendedor'},
       clave: {type: 'string', default: ''},
+      zonaId: {type: 'string', default: ''},
       creado: {type: 'number', default: 0},
     },
   })

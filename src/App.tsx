@@ -6,13 +6,14 @@ import Configuracion from './modulos/Configuracion';
 import Productos from './modulos/Productos';
 import Clientes from './modulos/Clientes';
 import Proveedores from './modulos/Proveedores';
+import Zonas from './modulos/Zonas';
 import Pedidos from './modulos/Pedidos';
 import Facturacion from './modulos/Facturacion';
 import Tesoreria from './modulos/Tesoreria';
 import Contabilidad from './modulos/Contabilidad';
 import Usuarios from './modulos/Usuarios';
 
-const PESTANAS_MASTER = ['Pedidos', 'Facturación', 'Tesorería', 'Productos', 'Clientes', 'Proveedores', 'Contabilidad', 'Usuarios', 'Configuración'] as const;
+const PESTANAS_MASTER = ['Pedidos', 'Facturación', 'Tesorería', 'Productos', 'Clientes', 'Proveedores', 'Zonas', 'Contabilidad', 'Usuarios', 'Configuración'] as const;
 type Pestana = (typeof PESTANAS_MASTER)[number];
 
 const ETIQUETAS: Record<EstadoNube, string> = {
@@ -87,12 +88,13 @@ export default function App() {
         ))}
       </nav>
       <main>
-        {activa === 'Pedidos' && <Pedidos />}
+        {activa === 'Pedidos' && <Pedidos sesion={sesion} />}
         {esMaster && activa === 'Facturación' && <Facturacion />}
         {esMaster && activa === 'Tesorería' && <Tesoreria />}
         {esMaster && activa === 'Productos' && <Productos />}
         {esMaster && activa === 'Clientes' && <Clientes />}
         {esMaster && activa === 'Proveedores' && <Proveedores />}
+        {esMaster && activa === 'Zonas' && <Zonas />}
         {esMaster && activa === 'Contabilidad' && <Contabilidad />}
         {esMaster && activa === 'Usuarios' && <Usuarios sesion={sesion} />}
         {esMaster && activa === 'Configuración' && <Configuracion />}

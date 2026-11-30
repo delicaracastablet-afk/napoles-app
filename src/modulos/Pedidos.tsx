@@ -1,21 +1,33 @@
 import {useState} from 'react';
 import {useTable, useValue} from 'tinybase/ui-react';
-import type {ItemPedido} from '../store';
+import type {ItemPedido, Sesion} from '../store';
 import {store, money, red, hoy, siguienteNumero} from '../store';
 import {imprimirDocumento, datosEmpresa} from '../impresion';
 
-export default function Pedidos() {
+export default function Pedidos({sesion}: {sesion: Sesion}) {
   const productos = useTable('productos', store);
   const clientes = useTable('clientes', store);
   const pedidos = useTable('pedidos', store);
+  const usuarios = useTable('usuarios', store);
+  const zonas = useTable('zonas', store);
   const tasa = Number(useValue('tasaBCV', store) ?? 1);
+
+  const esVendedor = sesion.rol !== 'master';
+  const miZona = String(usuarios[sesion.id]?.zonaId ?? '');
+  const nombreZona = (id: string) => (id && zonas[id] ? String(zonas[id].nombre) : '—');
 
   const [clienteId, setClienteId] = useState('');
   const [productoId, setProductoId] = useState('');
   const [cantidad, setCantidad] = useState('1');
   const [items, setItems] = useState<ItemPedido[]>([]);
+  const [filtroZona, setFiltroZona] = useState('');
+  const [filtroVendedor, setFiltroVendedor] = useState('');
 
   const total = red(items.reduce((s, i) => s + i.precio * i.cantidad, 0));
+
+  const clientesOpciones = Object.entries(clientes).filter(
+    ([, c]) => !esVendedor || !miZona || String(c.zonaId ?? '') === miZona,
+  );
 
   const agregarItem = () => {
     const p = productos[productoId];
@@ -43,6 +55,9 @@ export default function Pedidos() {
       items: JSON.stringify(items),
       total,
       estado: 'Pendiente',
+      vendedorId: sesion.id,
+      vendedorNombre: sesion.nombre,
+      zonaId: cliente ? String(cliente.zonaId ?? '') : miZona,
       creado: Date.now(),
     });
     setItems([]);
@@ -105,18 +120,30 @@ export default function Pedidos() {
     });
   };
 
-  const lista = Object.entries(pedidos).sort(
+  let lista = Object.entries(pedidos).sort(
     (a, b) => Number(b[1].creado ?? 0) - Number(a[1].creado ?? 0),
+  );
+  if (esVendedor) {
+    lista = lista.filter(([, p]) => String(p.vendedorId ?? '') === sesion.id);
+  } else {
+    if (filtroZona) lista = lista.filter(([, p]) => String(p.zonaId ?? '') === filtroZona);
+    if (filtroVendedor) lista = lista.filter(([, p]) => String(p.vendedorId ?? '') === filtroVendedor);
+  }
+  const totalVista = red(
+    lista.reduce((s, [, p]) => (String(p.estado) !== 'Anulado' ? s + Number(p.total) : s), 0),
   );
 
   return (
     <>
       <section className="tarjeta">
         <h2>📝 Nuevo pedido</h2>
+        {esVendedor && miZona && (
+          <p className="nota">🗺️ Tu zona: <b>{nombreZona(miZona)}</b> — solo se muestran los clientes de tu zona.</p>
+        )}
         <div className="formulario">
           <select value={clienteId} onChange={(e) => setClienteId(e.target.value)}>
             <option value="">Consumidor final</option>
-            {Object.entries(clientes).map(([id, c]) => (
+            {clientesOpciones.map(([id, c]) => (
               <option key={id} value={id}>{String(c.nombre)}</option>
             ))}
           </select>
@@ -152,8 +179,24 @@ export default function Pedidos() {
       </section>
 
       <section className="tarjeta">
-        <h2>📋 Pedidos ({lista.length})</h2>
-        {lista.length === 0 && <p className="vacio">Todavía no hay pedidos.</p>}
+        <h2>📋 Pedidos ({lista.length}) · Total ${money(totalVista)} ≈ Bs {money(red(totalVista * tasa))}</h2>
+        {!esVendedor && (
+          <div className="formulario">
+            <select value={filtroZona} onChange={(e) => setFiltroZona(e.target.value)}>
+              <option value="">Todas las zonas</option>
+              {Object.entries(zonas).map(([id, z]) => (
+                <option key={id} value={id}>{String(z.nombre)}</option>
+              ))}
+            </select>
+            <select value={filtroVendedor} onChange={(e) => setFiltroVendedor(e.target.value)}>
+              <option value="">Todos los vendedores</option>
+              {Object.entries(usuarios).filter(([, u]) => String(u.rol) === 'vendedor').map(([id, u]) => (
+                <option key={id} value={id}>{String(u.nombre)}</option>
+              ))}
+            </select>
+          </div>
+        )}
+        {lista.length === 0 && <p className="vacio">Todavía no hay pedidos{esVendedor ? ' tuyos' : ''}.</p>}
         {lista.map(([id, p]) => {
           const detalle = (JSON.parse(String(p.items)) as ItemPedido[])
             .map((i) => `${i.cantidad} × ${i.nombre}`).join(', ');
@@ -163,6 +206,12 @@ export default function Pedidos() {
               <div>
                 <b>{String(p.numero)}</b> · {String(p.fecha)} · {String(p.clienteNombre)}
                 <span className={'badge ' + estado.toLowerCase()}>{estado}</span>
+                {!esVendedor && (
+                  <>
+                    <span className="badge pendiente">👤 {String(p.vendedorNombre || '—')}</span>
+                    <span className="badge facturado">🗺️ {nombreZona(String(p.zonaId ?? ''))}</span>
+                  </>
+                )}
                 <div className="nota">{detalle}</div>
               </div>
               <div style={{whiteSpace: 'nowrap'}}>

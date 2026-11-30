@@ -5,17 +5,20 @@ import {store, hashClave} from '../store';
 
 export default function Usuarios({sesion}: {sesion: Sesion}) {
   const usuarios = useTable('usuarios', store);
+  const zonas = useTable('zonas', store);
   const [usuario, setUsuario] = useState('');
   const [nombre, setNombre] = useState('');
   const [rol, setRol] = useState('vendedor');
   const [clave, setClave] = useState('');
+  const [zonaId, setZonaId] = useState('');
   const [editandoId, setEditandoId] = useState('');
   const [mensaje, setMensaje] = useState('');
 
   const masters = Object.values(usuarios).filter((u) => String(u.rol) === 'master').length;
+  const nombreZona = (id: string) => (id && zonas[id] ? String(zonas[id].nombre) : '—');
 
   const limpiar = () => {
-    setUsuario(''); setNombre(''); setRol('vendedor'); setClave(''); setEditandoId(''); setMensaje('');
+    setUsuario(''); setNombre(''); setRol('vendedor'); setClave(''); setZonaId(''); setEditandoId(''); setMensaje('');
   };
 
   const guardar = async () => {
@@ -45,6 +48,7 @@ export default function Usuarios({sesion}: {sesion: Sesion}) {
         nombre,
         rol,
         clave: nuevaClave,
+        zonaId,
         creado: Number(actual.creado ?? Date.now()),
       });
       setMensaje('✅ Usuario actualizado.');
@@ -58,7 +62,7 @@ export default function Usuarios({sesion}: {sesion: Sesion}) {
         return;
       }
       store.setRow('usuarios', id, {
-        usuario: id, nombre, rol, clave: await hashClave(clave), creado: Date.now(),
+        usuario: id, nombre, rol, clave: await hashClave(clave), zonaId, creado: Date.now(),
       });
       setMensaje('✅ Usuario creado. Ya puede entrar desde cualquier dispositivo.');
     }
@@ -69,7 +73,7 @@ export default function Usuarios({sesion}: {sesion: Sesion}) {
     const u = usuarios[id];
     if (!u) return;
     setUsuario(String(u.usuario)); setNombre(String(u.nombre)); setRol(String(u.rol));
-    setClave(''); setEditandoId(id); setMensaje('');
+    setClave(''); setZonaId(String(u.zonaId ?? '')); setEditandoId(id); setMensaje('');
   };
 
   const borrar = (id: string) => {
@@ -101,6 +105,12 @@ export default function Usuarios({sesion}: {sesion: Sesion}) {
           <option value="vendedor">Vendedor (solo Pedidos)</option>
           <option value="master">Master (todo el sistema)</option>
         </select>
+        <select value={zonaId} onChange={(e) => setZonaId(e.target.value)}>
+          <option value="">— Sin zona —</option>
+          {Object.entries(zonas).map(([id, z]) => (
+            <option key={id} value={id}>{String(z.nombre)}</option>
+          ))}
+        </select>
         <input
           type="password"
           placeholder={editandoId ? 'Nueva clave (vacío = no cambiar)' : 'Clave (mín. 4 caracteres)'}
@@ -112,7 +122,7 @@ export default function Usuarios({sesion}: {sesion: Sesion}) {
       </div>
       {mensaje && <p className="nota">{mensaje}</p>}
       <table>
-        <thead><tr><th>Usuario</th><th>Nombre</th><th>Rol</th><th></th></tr></thead>
+        <thead><tr><th>Usuario</th><th>Nombre</th><th>Rol</th><th>Zona</th><th></th></tr></thead>
         <tbody>
           {Object.entries(usuarios).map(([id, u]) => (
             <tr key={id}>
@@ -123,6 +133,7 @@ export default function Usuarios({sesion}: {sesion: Sesion}) {
                   {String(u.rol) === 'master' ? 'Master' : 'Vendedor'}
                 </span>
               </td>
+              <td>{nombreZona(String(u.zonaId ?? ''))}</td>
               <td style={{whiteSpace: 'nowrap'}}>
                 <button className="primario" style={{padding: '6px 10px'}} onClick={() => editar(id)}>Editar</button>
                 <button className="peligro" onClick={() => borrar(id)} disabled={id === sesion.id}>Borrar</button>
@@ -131,7 +142,7 @@ export default function Usuarios({sesion}: {sesion: Sesion}) {
           ))}
         </tbody>
       </table>
-      <p className="nota">El vendedor solo ve y usa el módulo Pedidos (con impresión de pedidos y notas de entrega). El Master ve todo, incluida esta pestaña.</p>
+      <p className="nota">Crea aquí tus 10 vendedores con su zona. Cada uno entra desde su celular y solo ve el módulo Pedidos con los clientes de su zona.</p>
     </section>
   );
 }
