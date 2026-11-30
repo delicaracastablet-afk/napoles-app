@@ -103,6 +103,7 @@ export default function Pedidos({sesion}: {sesion: Sesion}) {
       store.setCell('pedidos', id, 'notaNumero', nota);
     }
     const it = JSON.parse(String(p.items)) as ItemPedido[];
+    const t = Number(p.total);
     imprimirDocumento({
       ...datosEmpresa(),
       titulo: 'NOTA DE ENTREGA',
@@ -112,10 +113,10 @@ export default function Pedidos({sesion}: {sesion: Sesion}) {
       items: it,
       tasa: Number(store.getValue('tasaBCV') ?? 1),
       alicuota: 0,
-      base: 0, iva: 0, igtf: 0, total: 0,
+      base: t, iva: 0, igtf: 0, total: t,
       condicion: 'Entrega de mercancía',
       leyenda: 'Nota de Entrega. La mercancía descrita se entrega conforme. Documento no fiscal.',
-      conPrecios: false,
+      conPrecios: true,
       conFirma: true,
     });
   };

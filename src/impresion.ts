@@ -39,7 +39,7 @@ export function imprimirDocumento(d: DatosDocumento) {
   const totales = d.conPrecios
     ? `<table class="tot">
         <tr><td>Base imponible (Bs)</td><td class="r">${bs(d.base)}</td></tr>
-        <tr><td>IVA ${d.alicuota}% (Bs)</td><td class="r">${bs(d.iva)}</td></tr>
+        ${d.iva > 0 ? `<tr><td>IVA ${d.alicuota}% (Bs)</td><td class="r">${bs(d.iva)}</td></tr>` : ''}
         ${d.igtf > 0 ? `<tr><td>IGTF (Bs)</td><td class="r">${bs(d.igtf)}</td></tr>` : ''}
         <tr class="gran"><td>TOTAL (Bs)</td><td class="r">${bs(d.total)}</td></tr>
         <tr><td>Referencia (USD)</td><td class="r">$ ${money(d.total)}</td></tr>
