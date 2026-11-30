@@ -9,6 +9,7 @@ export type DatosDocumento = {
   base: number; iva: number; igtf: number; total: number;
   condicion: string; leyenda: string; conPrecios: boolean; conFirma: boolean;
   conPago?: boolean;
+  soloUSD?: boolean;
 };
 
 export const datosEmpresa = () => ({
@@ -26,25 +27,38 @@ export function imprimirDocumento(d: DatosDocumento) {
   const datosPago = String(store.getValue('datosPago') ?? '').trim();
   const msgPie = String(store.getValue('mensajePie') ?? '').trim();
 
+  const celdasPrecio = (i: ItemPedido) =>
+    d.soloUSD
+      ? `<td class="r">${money(i.precio)}</td><td class="r">${money(red(i.precio * i.cantidad))}</td>`
+      : `<td class="r">${money(i.precio)}</td><td class="r">${money(red(i.precio * i.cantidad))}</td><td class="r">${bs(red(i.precio * i.cantidad))}</td>`;
+
   const filas = d.items
     .map(
       (i) => `<tr>
         <td class="c">${i.cantidad}</td>
         <td>${esc(i.nombre)}</td>
-        ${d.conPrecios ? `<td class="r">${money(i.precio)}</td><td class="r">${money(red(i.precio * i.cantidad))}</td><td class="r">${bs(red(i.precio * i.cantidad))}</td>` : ''}
+        ${d.conPrecios ? celdasPrecio(i) : ''}
       </tr>`,
     )
     .join('');
 
+  const encabezadoPrecios = d.soloUSD
+    ? '<th>P. Unit $</th><th>Total $</th>'
+    : '<th>P. Unit $</th><th>Total $</th><th>Total Bs</th>';
+
   const totales = d.conPrecios
-    ? `<table class="tot">
-        <tr><td>Base imponible (Bs)</td><td class="r">${bs(d.base)}</td></tr>
-        ${d.iva > 0 ? `<tr><td>IVA ${d.alicuota}% (Bs)</td><td class="r">${bs(d.iva)}</td></tr>` : ''}
-        ${d.igtf > 0 ? `<tr><td>IGTF (Bs)</td><td class="r">${bs(d.igtf)}</td></tr>` : ''}
-        <tr class="gran"><td>TOTAL (Bs)</td><td class="r">${bs(d.total)}</td></tr>
-        <tr><td>Referencia (USD)</td><td class="r">$ ${money(d.total)}</td></tr>
-        <tr><td>Tasa BCV (Bs/USD)</td><td class="r">${money(d.tasa)}</td></tr>
-      </table>`
+    ? d.soloUSD
+      ? `<table class="tot">
+          <tr class="gran"><td>TOTAL (USD)</td><td class="r">$ ${money(d.total)}</td></tr>
+        </table>`
+      : `<table class="tot">
+          <tr><td>Base imponible (Bs)</td><td class="r">${bs(d.base)}</td></tr>
+          ${d.iva > 0 ? `<tr><td>IVA ${d.alicuota}% (Bs)</td><td class="r">${bs(d.iva)}</td></tr>` : ''}
+          ${d.igtf > 0 ? `<tr><td>IGTF (Bs)</td><td class="r">${bs(d.igtf)}</td></tr>` : ''}
+          <tr class="gran"><td>TOTAL (Bs)</td><td class="r">${bs(d.total)}</td></tr>
+          <tr><td>Referencia (USD)</td><td class="r">$ ${money(d.total)}</td></tr>
+          <tr><td>Tasa BCV (Bs/USD)</td><td class="r">${money(d.tasa)}</td></tr>
+        </table>`
     : '';
 
   const pago = d.conPago !== false && datosPago
@@ -84,7 +98,7 @@ export function imprimirDocumento(d: DatosDocumento) {
     <table class="items">
       <thead><tr>
         <th>Cant.</th><th>Descripción</th>
-        ${d.conPrecios ? '<th>P. Unit $</th><th>Total $</th><th>Total Bs</th>' : ''}
+        ${d.conPrecios ? encabezadoPrecios : ''}
       </tr></thead>
       <tbody>${filas || '<tr><td colspan="5" class="c">—</td></tr>'}</tbody>
     </table>

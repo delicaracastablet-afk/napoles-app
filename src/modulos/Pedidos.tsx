@@ -118,6 +118,7 @@ export default function Pedidos({sesion}: {sesion: Sesion}) {
       leyenda: 'Nota de Entrega. La mercancía descrita se entrega conforme. Documento no fiscal.',
       conPrecios: true,
       conFirma: true,
+      soloUSD: true,
     });
   };
 
