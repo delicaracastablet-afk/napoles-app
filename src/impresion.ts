@@ -8,6 +8,7 @@ export type DatosDocumento = {
   items: ItemPedido[]; tasa: number; alicuota: number;
   base: number; iva: number; igtf: number; total: number;
   condicion: string; leyenda: string; conPrecios: boolean; conFirma: boolean;
+  conPago?: boolean;
 };
 
 export const datosEmpresa = () => ({
@@ -22,6 +23,9 @@ const esc = (s: string) =>
 
 export function imprimirDocumento(d: DatosDocumento) {
   const bs = (n: number) => money(red(n * d.tasa));
+  const datosPago = String(store.getValue('datosPago') ?? '').trim();
+  const msgPie = String(store.getValue('mensajePie') ?? '').trim();
+
   const filas = d.items
     .map(
       (i) => `<tr>
@@ -43,6 +47,10 @@ export function imprimirDocumento(d: DatosDocumento) {
       </table>`
     : '';
 
+  const pago = d.conPago !== false && datosPago
+    ? `<div class="pago"><div class="ptit">DATOS PARA PAGO</div><pre>${esc(datosPago)}</pre></div>`
+    : '';
+
   const firma = d.conFirma
     ? `<div class="firma">
         <div><span></span>Recibido por (nombre y firma)</div>
@@ -50,6 +58,8 @@ export function imprimirDocumento(d: DatosDocumento) {
         <div><span></span>Fecha de recepción</div>
       </div>`
     : '';
+
+  const mensaje = msgPie ? `<div class="msg">${esc(msgPie)}</div>` : '';
 
   const cuerpo = `
     <div class="cab">
@@ -79,7 +89,9 @@ export function imprimirDocumento(d: DatosDocumento) {
       <tbody>${filas || '<tr><td colspan="5" class="c">—</td></tr>'}</tbody>
     </table>
     ${totales}
+    ${pago}
     ${firma}
+    ${mensaje}
     <div class="ley">${esc(d.leyenda)}</div>`;
 
   imprimirHTML(d.titulo + ' ' + d.numero, cuerpo);
@@ -109,10 +121,14 @@ function imprimirHTML(titulo: string, cuerpo: string) {
     .tot {width: 280px; margin-left: auto; margin-top: 8px;}
     .tot td {border: 1px solid #000; padding: 4px 6px;}
     .tot .gran td {font-weight: bold; font-size: 13px; background: #e8e8e8;}
+    .pago {border: 1px solid #000; border-radius: 6px; padding: 8px 10px; margin-top: 10px;}
+    .pago .ptit {font-weight: bold; margin-bottom: 4px; letter-spacing: 0.5px;}
+    .pago pre {margin: 0; font-family: Arial, Helvetica, sans-serif; font-size: 11px; white-space: pre-wrap; line-height: 1.5;}
     .firma {display: flex; gap: 32px; margin-top: 56px;}
     .firma div {flex: 1; text-align: center; font-size: 11px;}
     .firma span {display: block; border-top: 1px solid #000; margin-bottom: 4px;}
-    .ley {margin-top: 18px; font-size: 10px; color: #333; border-top: 1px solid #999; padding-top: 6px;}
+    .msg {text-align: center; font-weight: bold; font-size: 12px; margin-top: 12px;}
+    .ley {margin-top: 12px; font-size: 10px; color: #333; border-top: 1px solid #999; padding-top: 6px;}
   </style></head><body>${cuerpo}</body></html>`);
   doc.close();
   const win = iframe.contentWindow;

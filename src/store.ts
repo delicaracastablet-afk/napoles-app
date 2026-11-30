@@ -129,6 +129,8 @@ export const store = createMergeableStore()
     rifEmpresa: {type: 'string', default: 'J-00000000-0'},
     direccionEmpresa: {type: 'string', default: ''},
     telefonoEmpresa: {type: 'string', default: ''},
+    datosPago: {type: 'string', default: ''},
+    mensajePie: {type: 'string', default: 'Gracias por su compra.'},
     tasaBCV: {type: 'number', default: 1},
     iva: {type: 'number', default: 16},
     igtf: {type: 'number', default: 3},

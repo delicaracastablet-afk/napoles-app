@@ -1,11 +1,25 @@
 import {useState} from 'react';
 import {store, money} from '../store';
 
+const estiloArea: React.CSSProperties = {
+  width: '100%',
+  background: '#0f172a',
+  color: '#e2e8f0',
+  border: '1px solid #475569',
+  borderRadius: 8,
+  padding: 10,
+  fontSize: '0.85rem',
+  fontFamily: 'inherit',
+  marginTop: 4,
+};
+
 export default function Configuracion() {
   const [empresa, setEmpresa] = useState(String(store.getValue('empresa') ?? ''));
   const [rif, setRif] = useState(String(store.getValue('rifEmpresa') ?? ''));
   const [direccion, setDireccion] = useState(String(store.getValue('direccionEmpresa') ?? ''));
   const [telefono, setTelefono] = useState(String(store.getValue('telefonoEmpresa') ?? ''));
+  const [datosPago, setDatosPago] = useState(String(store.getValue('datosPago') ?? ''));
+  const [mensajePie, setMensajePie] = useState(String(store.getValue('mensajePie') ?? 'Gracias por su compra.'));
   const [tasa, setTasa] = useState(String(store.getValue('tasaBCV') ?? 1));
   const [iva, setIva] = useState(String(store.getValue('iva') ?? 16));
   const [igtf, setIgtf] = useState(String(store.getValue('igtf') ?? 3));
@@ -17,6 +31,8 @@ export default function Configuracion() {
       rifEmpresa: rif,
       direccionEmpresa: direccion,
       telefonoEmpresa: telefono,
+      datosPago,
+      mensajePie,
       tasaBCV: Number(tasa) || 1,
       iva: Number(iva) || 0,
       igtf: Number(igtf) || 0,
@@ -53,6 +69,17 @@ export default function Configuracion() {
           <input placeholder="Teléfono de la empresa" value={telefono} onChange={(e) => setTelefono(e.target.value)} />
           <input placeholder="Dirección fiscal de la empresa" value={direccion} onChange={(e) => setDireccion(e.target.value)} style={{flexBasis: '100%'}} />
         </div>
+      </section>
+
+      <section className="tarjeta">
+        <h2>🏦 Datos de pago impresos (factura y nota de entrega)</h2>
+        <label className="nota">Bloque de datos bancarios (se imprime tal cual lo escribas)
+          <textarea rows={8} value={datosPago} onChange={(e) => setDatosPago(e.target.value)} style={estiloArea} />
+        </label>
+        <label className="nota" style={{display: 'block', marginTop: 12}}>Mensaje de cierre
+          <input value={mensajePie} onChange={(e) => setMensajePie(e.target.value)} style={{width: '100%', marginTop: 4}} />
+        </label>
+        <p className="nota">Pega aquí tus cuentas una sola vez: se sincroniza a todos los dispositivos y aparece en un recuadro "DATOS PARA PAGO" al imprimir. Cada empresa cliente pondrá los suyos.</p>
       </section>
 
       <section className="tarjeta">
