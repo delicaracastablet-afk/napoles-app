@@ -58,19 +58,4 @@ export default function Proveedores() {
           {Object.entries(proveedores).map(([id, p]) => (
             <tr key={id}>
               <td>{String(p.rif)}</td>
-              <td>{String(p.nombre)}</td>
-              <td>{String(p.telefono)}</td>
-              <td>{String(p.direccion)}</td>
-              <td>{String(p.email)}</td>
-              <td style={{whiteSpace: 'nowrap'}}>
-                <button className="primario" style={{padding: '6px 10px'}} onClick={() => editar(id)}>Editar</button>
-                <button className="peligro" onClick={() => borrar(id)}>Borrar</button>
-              </td>
-            </tr>
-          ))}
-        </tbody>
-      </table>
-      {Object.keys(proveedores).length === 0 && <p className="vacio">Aún no hay proveedores. Regístralos para usarlos en Cuentas por Pagar.</p>}
-    </section>
-  );
-}
+              <td>{String(p.nombre

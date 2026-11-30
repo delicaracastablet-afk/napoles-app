@@ -1,6 +1,7 @@
 import {useEffect, useState} from 'react';
-import type {EstadoNube} from './store';
-import {iniciarApp} from './store';
+import type {EstadoNube, Sesion} from './store';
+import {iniciarApp, store} from './store';
+import Login from './modulos/Login';
 import Configuracion from './modulos/Configuracion';
 import Productos from './modulos/Productos';
 import Clientes from './modulos/Clientes';
@@ -9,47 +10,92 @@ import Pedidos from './modulos/Pedidos';
 import Facturacion from './modulos/Facturacion';
 import Tesoreria from './modulos/Tesoreria';
 import Contabilidad from './modulos/Contabilidad';
+import Usuarios from './modulos/Usuarios';
 
-const PESTANAS = ['Pedidos', 'Facturación', 'Tesorería', 'Productos', 'Clientes', 'Proveedores', 'Contabilidad', 'Configuración'] as const;
-type Pestana = (typeof PESTANAS)[number];
+const PESTANAS_MASTER = ['Pedidos', 'Facturación', 'Tesorería', 'Productos', 'Clientes', 'Proveedores', 'Contabilidad', 'Usuarios', 'Configuración'] as const;
+type Pestana = (typeof PESTANAS_MASTER)[number];
 
 const ETIQUETAS: Record<EstadoNube, string> = {
-  'solo-local': '⚪ Solo local (sin nube configurada)',
-  conectando: '🟡 Conectando a la nube…',
-  'en-linea': '🟢 En línea — sincronizando',
-  'sin-conexion': '🔴 Sin conexión — guardando en este equipo',
+  'solo-local': '⚪ Solo local',
+  conectando: '🟡 Conectando…',
+  'en-linea': '🟢 En línea',
+  'sin-conexion': '🔴 Sin conexión',
 };
 
 export default function App() {
   const [pestana, setPestana] = useState<Pestana>('Pedidos');
   const [estado, setEstado] = useState<EstadoNube>('conectando');
+  const [listo, setListo] = useState(false);
+  const [sesion, setSesion] = useState<Sesion | null>(null);
 
   useEffect(() => {
-    iniciarApp(setEstado);
+    iniciarApp(setEstado).then(() => {
+      const id = localStorage.getItem('napoles-sesion') ?? '';
+      const u = id ? store.getRow('usuarios', id) : null;
+      if (u && u.nombre) {
+        setSesion({id, nombre: String(u.nombre), rol: String(u.rol)});
+      }
+      setListo(true);
+    });
   }, []);
+
+  const salir = () => {
+    localStorage.removeItem('napoles-sesion');
+    setSesion(null);
+    setPestana('Pedidos');
+  };
+
+  if (!listo) {
+    return (
+      <div style={{minHeight: '100vh', display: 'grid', placeItems: 'center', background: '#0f172a'}}>
+        <div style={{textAlign: 'center'}}>
+          <div style={{fontSize: '3rem'}}>🟠</div>
+          <p style={{color: '#94a3b8'}}>Cargando Nápoles…</p>
+        </div>
+      </div>
+    );
+  }
+
+  if (!sesion) {
+    return <Login onEntrar={setSesion} />;
+  }
+
+  const esMaster = sesion.rol === 'master';
+  const permitidas: readonly Pestana[] = esMaster ? PESTANAS_MASTER : ['Pedidos'];
+  const activa: Pestana = permitidas.includes(pestana) ? pestana : 'Pedidos';
 
   return (
     <div className="app">
       <header className="cabecera">
         <h1>🟠 Nápoles <span>Administrativo</span></h1>
-        <div className="estado">{ETIQUETAS[estado]}</div>
+        <div style={{display: 'flex', gap: 8, alignItems: 'center', flexWrap: 'wrap'}}>
+          <div className="estado">{ETIQUETAS[estado]}</div>
+          <div className="estado">
+            👤 {sesion.nombre}
+            <span className={'badge ' + (esMaster ? 'facturado' : 'pendiente')} style={{marginLeft: 6}}>
+              {esMaster ? 'Master' : 'Vendedor'}
+            </span>
+          </div>
+          <button className="peligro" style={{marginLeft: 0}} onClick={salir}>Salir</button>
+        </div>
       </header>
       <nav className="menu">
-        {PESTANAS.map((p) => (
-          <button key={p} className={p === pestana ? 'activo' : ''} onClick={() => setPestana(p)}>
+        {permitidas.map((p) => (
+          <button key={p} className={p === activa ? 'activo' : ''} onClick={() => setPestana(p)}>
             {p}
           </button>
         ))}
       </nav>
       <main>
-        {pestana === 'Pedidos' && <Pedidos />}
-        {pestana === 'Facturación' && <Facturacion />}
-        {pestana === 'Tesorería' && <Tesoreria />}
-        {pestana === 'Productos' && <Productos />}
-        {pestana === 'Clientes' && <Clientes />}
-        {pestana === 'Proveedores' && <Proveedores />}
-        {pestana === 'Contabilidad' && <Contabilidad />}
-        {pestana === 'Configuración' && <Configuracion />}
+        {activa === 'Pedidos' && <Pedidos />}
+        {esMaster && activa === 'Facturación' && <Facturacion />}
+        {esMaster && activa === 'Tesorería' && <Tesoreria />}
+        {esMaster && activa === 'Productos' && <Productos />}
+        {esMaster && activa === 'Clientes' && <Clientes />}
+        {esMaster && activa === 'Proveedores' && <Proveedores />}
+        {esMaster && activa === 'Contabilidad' && <Contabilidad />}
+        {esMaster && activa === 'Usuarios' && <Usuarios sesion={sesion} />}
+        {esMaster && activa === 'Configuración' && <Configuracion />}
       </main>
       <footer>Los datos viven en cada dispositivo · Sincronización automática entre celulares y PC</footer>
     </div>

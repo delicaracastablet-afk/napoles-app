@@ -6,6 +6,12 @@ import ReconnectingWebSocket from 'reconnecting-websocket';
 export type ItemPedido = {productoId: string; nombre: string; precio: number; cantidad: number};
 export type LineaAsiento = {cuenta: string; debe: number; haber: number};
 export type EstadoNube = 'solo-local' | 'conectando' | 'en-linea' | 'sin-conexion';
+export type Sesion = {id: string; nombre: string; rol: string};
+
+export const hashClave = async (clave: string) => {
+  const buf = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(clave));
+  return Array.from(new Uint8Array(buf)).map((b) => b.toString(16).padStart(2, '0')).join('');
+};
 
 export const store = createMergeableStore()
   .setTablesSchema({
@@ -100,6 +106,13 @@ export const store = createMergeableStore()
       origen: {type: 'string', default: 'Manual'},
       creado: {type: 'number', default: 0},
     },
+    usuarios: {
+      usuario: {type: 'string'},
+      nombre: {type: 'string'},
+      rol: {type: 'string', default: 'vendedor'},
+      clave: {type: 'string', default: ''},
+      creado: {type: 'number', default: 0},
+    },
   })
   .setValuesSchema({
     empresa: {type: 'string', default: 'Mi Empresa, C.A.'},
@@ -138,30 +151,41 @@ const CUENTAS_BASE = [
   ['6101', 'IGTF Soportado (Gasto)', 'Gasto'],
 ];
 
-let yaInicio = false;
-export async function iniciarApp(avisaEstado: (e: EstadoNube) => void) {
-  if (yaInicio) return;
-  yaInicio = true;
+let promesaInicio: Promise<void> | null = null;
+export function iniciarApp(avisaEstado: (e: EstadoNube) => void): Promise<void> {
+  if (!promesaInicio) {
+    promesaInicio = (async () => {
+      const persister = createLocalPersister(store, 'napoles-db');
+      await persister.startAutoLoad();
+      await persister.startAutoSave();
 
-  const persister = createLocalPersister(store, 'napoles-db');
-  await persister.startAutoLoad();
-  await persister.startAutoSave();
+      for (const [codigo, nombre, tipo] of CUENTAS_BASE) {
+        if (!store.hasRow('cuentas', codigo)) {
+          store.setRow('cuentas', codigo, {codigo, nombre, tipo});
+        }
+      }
+      if (!store.hasRow('usuarios', 'admin')) {
+        store.setRow('usuarios', 'admin', {
+          usuario: 'admin',
+          nombre: 'Administrador',
+          rol: 'master',
+          clave: await hashClave('admin123'),
+          creado: Date.now(),
+        });
+      }
 
-  for (const [codigo, nombre, tipo] of CUENTAS_BASE) {
-    if (!store.hasRow('cuentas', codigo)) {
-      store.setRow('cuentas', codigo, {codigo, nombre, tipo});
-    }
+      const url = import.meta.env.VITE_WS_URL as string | undefined;
+      if (!url) {
+        avisaEstado('solo-local');
+        return;
+      }
+      avisaEstado('conectando');
+      const ws = new ReconnectingWebSocket(url, [], {connectionTimeout: 10000});
+      ws.addEventListener('open', () => avisaEstado('en-linea'));
+      ws.addEventListener('close', () => avisaEstado('sin-conexion'));
+      const sync = await createWsSynchronizer(store, ws as unknown as WebSocket, 10);
+      await sync.startSync();
+    })();
   }
-
-  const url = import.meta.env.VITE_WS_URL as string | undefined;
-  if (!url) {
-    avisaEstado('solo-local');
-    return;
-  }
-  avisaEstado('conectando');
-  const ws = new ReconnectingWebSocket(url, [], {connectionTimeout: 10000});
-  ws.addEventListener('open', () => avisaEstado('en-linea'));
-  ws.addEventListener('close', () => avisaEstado('sin-conexion'));
-  const sync = await createWsSynchronizer(store, ws as unknown as WebSocket, 10);
-  await sync.startSync();
+  return promesaInicio;
 }
