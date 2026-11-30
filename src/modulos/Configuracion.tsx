@@ -4,6 +4,8 @@ import {store, money} from '../store';
 export default function Configuracion() {
   const [empresa, setEmpresa] = useState(String(store.getValue('empresa') ?? ''));
   const [rif, setRif] = useState(String(store.getValue('rifEmpresa') ?? ''));
+  const [direccion, setDireccion] = useState(String(store.getValue('direccionEmpresa') ?? ''));
+  const [telefono, setTelefono] = useState(String(store.getValue('telefonoEmpresa') ?? ''));
   const [tasa, setTasa] = useState(String(store.getValue('tasaBCV') ?? 1));
   const [iva, setIva] = useState(String(store.getValue('iva') ?? 16));
   const [igtf, setIgtf] = useState(String(store.getValue('igtf') ?? 3));
@@ -13,6 +15,8 @@ export default function Configuracion() {
     store.setValues({
       empresa,
       rifEmpresa: rif,
+      direccionEmpresa: direccion,
+      telefonoEmpresa: telefono,
       tasaBCV: Number(tasa) || 1,
       iva: Number(iva) || 0,
       igtf: Number(igtf) || 0,
@@ -42,10 +46,12 @@ export default function Configuracion() {
   return (
     <>
       <section className="tarjeta">
-        <h2>🏢 Empresa</h2>
+        <h2>🏢 Empresa (estos datos salen en los documentos impresos)</h2>
         <div className="formulario">
           <input placeholder="Nombre de la empresa" value={empresa} onChange={(e) => setEmpresa(e.target.value)} />
           <input placeholder="RIF de la empresa" value={rif} onChange={(e) => setRif(e.target.value)} />
+          <input placeholder="Teléfono de la empresa" value={telefono} onChange={(e) => setTelefono(e.target.value)} />
+          <input placeholder="Dirección fiscal de la empresa" value={direccion} onChange={(e) => setDireccion(e.target.value)} style={{flexBasis: '100%'}} />
         </div>
       </section>
 
@@ -75,7 +81,7 @@ export default function Configuracion() {
         <p className="nota">
           {urlNube
             ? '🟢 Nube configurada: ' + urlNube
-            : '⚪ Sin nube configurada todavía. Sigue el Paso 5 para conectar los celulares.'}
+            : '⚪ Sin nube configurada todavía.'}
         </p>
       </section>
     </>

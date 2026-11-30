@@ -4,11 +4,13 @@ import {iniciarApp} from './store';
 import Configuracion from './modulos/Configuracion';
 import Productos from './modulos/Productos';
 import Clientes from './modulos/Clientes';
+import Proveedores from './modulos/Proveedores';
 import Pedidos from './modulos/Pedidos';
 import Facturacion from './modulos/Facturacion';
+import Tesoreria from './modulos/Tesoreria';
 import Contabilidad from './modulos/Contabilidad';
 
-const PESTANAS = ['Pedidos', 'Facturación', 'Productos', 'Clientes', 'Contabilidad', 'Configuración'] as const;
+const PESTANAS = ['Pedidos', 'Facturación', 'Tesorería', 'Productos', 'Clientes', 'Proveedores', 'Contabilidad', 'Configuración'] as const;
 type Pestana = (typeof PESTANAS)[number];
 
 const ETIQUETAS: Record<EstadoNube, string> = {
@@ -42,8 +44,10 @@ export default function App() {
       <main>
         {pestana === 'Pedidos' && <Pedidos />}
         {pestana === 'Facturación' && <Facturacion />}
+        {pestana === 'Tesorería' && <Tesoreria />}
         {pestana === 'Productos' && <Productos />}
         {pestana === 'Clientes' && <Clientes />}
+        {pestana === 'Proveedores' && <Proveedores />}
         {pestana === 'Contabilidad' && <Contabilidad />}
         {pestana === 'Configuración' && <Configuracion />}
       </main>

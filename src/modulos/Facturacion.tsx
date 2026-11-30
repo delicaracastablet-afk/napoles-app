@@ -1,13 +1,15 @@
 import {useState} from 'react';
 import {useTable, useValue} from 'tinybase/ui-react';
 import type {ItemPedido, LineaAsiento} from '../store';
-import {store, money, red, hoy, numeroDoc} from '../store';
+import {store, money, red, hoy, siguienteNumero} from '../store';
+import {imprimirDocumento, datosEmpresa} from '../impresion';
 
 const FORMAS = ['Crédito (por cobrar)', 'Contado en Bs', 'Contado en divisas (IGTF)'];
 
 export default function Facturacion() {
   const pedidos = useTable('pedidos', store);
   const facturas = useTable('facturas', store);
+  const clientes = useTable('clientes', store);
   const tasa = Number(useValue('tasaBCV', store) ?? 1);
   const ivaPct = Number(useValue('iva', store) ?? 16);
   const igtfPct = Number(useValue('igtf', store) ?? 3);
@@ -22,7 +24,9 @@ export default function Facturacion() {
     const igtf = forma === 'Contado en divisas (IGTF)' ? red((base * igtfPct) / 100) : 0;
     const total = red(base + iva + igtf);
 
-    // Regla de integración: la factura genera el asiento contable automático
+    const cliente = clientes[String(ped.clienteId ?? '')] ??
+      Object.values(clientes).find((c) => String(c.nombre) === String(ped.clienteNombre));
+
     const lineas: LineaAsiento[] = [
       {cuenta: forma.startsWith('Crédito') ? '1102' : '1101', debe: total, haber: 0},
       {cuenta: '4101', debe: 0, haber: base},
@@ -30,9 +34,9 @@ export default function Facturacion() {
     ];
     if (igtf > 0) lineas.push({cuenta: '2102', debe: 0, haber: igtf});
 
-    const numero = numeroDoc('F');
+    const numero = siguienteNumero('seqFactura', 'F');
     store.addRow('asientos', {
-      numero: numeroDoc('A'),
+      numero: siguienteNumero('seqAsiento', 'A'),
       fecha: hoy(),
       descripcion: `Factura ${numero} — ${ped.clienteNombre}`,
       lineas: JSON.stringify(lineas),
@@ -40,11 +44,15 @@ export default function Facturacion() {
       creado: Date.now(),
     });
     store.addRow('facturas', {
-      numero, fecha: hoy(), pedido: String(ped.numero), clienteNombre: String(ped.clienteNombre),
-      base, iva, igtf, total, tasa, formaPago: forma, creado: Date.now(),
+      numero, fecha: hoy(), pedido: String(ped.numero),
+      clienteNombre: String(ped.clienteNombre),
+      clienteRif: cliente ? String(cliente.rif) : '',
+      clienteDireccion: cliente ? String(cliente.direccion) : '',
+      clienteTelefono: cliente ? String(cliente.telefono) : '',
+      items: String(ped.items),
+      base, iva, igtf, total, tasa, formaPago: forma, cobrado: 0, creado: Date.now(),
     });
 
-    // Descontar inventario
     const items = JSON.parse(String(ped.items)) as ItemPedido[];
     for (const it of items) {
       if (store.hasRow('productos', it.productoId)) {
@@ -54,6 +62,27 @@ export default function Facturacion() {
     }
     store.setCell('pedidos', id, 'estado', 'Facturado');
     alert(`✅ Factura ${numero} emitida. Asiento contable generado e inventario actualizado.`);
+  };
+
+  const imprimirFactura = (f: Record<string, unknown>) => {
+    imprimirDocumento({
+      ...datosEmpresa(),
+      titulo: 'FACTURA',
+      numero: String(f.numero),
+      fecha: String(f.fecha),
+      clienteNombre: String(f.clienteNombre),
+      clienteRif: String(f.clienteRif ?? ''),
+      clienteDireccion: String(f.clienteDireccion ?? ''),
+      clienteTelefono: String(f.clienteTelefono ?? ''),
+      items: JSON.parse(String(f.items ?? '[]')) as ItemPedido[],
+      tasa: Number(f.tasa) || tasa,
+      alicuota: ivaPct,
+      base: Number(f.base), iva: Number(f.iva), igtf: Number(f.igtf), total: Number(f.total),
+      condicion: String(f.formaPago),
+      leyenda: 'Documento emitido conforme a la Providencia Administrativa SNAT/2011/0071. Original: Cliente — Copia: Emisor.',
+      conPrecios: true,
+      conFirma: false,
+    });
   };
 
   const pendientes = Object.entries(pedidos).filter(([, p]) => p.estado === 'Pendiente');
@@ -69,8 +98,9 @@ export default function Facturacion() {
         {pendientes.map(([id, p]) => (
           <div key={id} className="fila-pedido">
             <div>
-             <b>{String(p.numero)}</b> · {String(p.clienteNombre)} · <b>${money(Number(p.total))}</b>
-           </div>
+              <b>{String(p.numero)}</b> · {String(p.clienteNombre)} · <b>${money(Number(p.total))}</b>
+              <div className="nota">IVA {ivaPct}% = ${money(red((Number(p.total) * ivaPct) / 100))}</div>
+            </div>
             <div className="formulario" style={{marginBottom: 0}}>
               <select
                 value={formas[id] ?? FORMAS[0]}
@@ -82,27 +112,29 @@ export default function Facturacion() {
             </div>
           </div>
         ))}
-        <p className="nota">El IGTF ({igtfPct}%) se aplica solo cuando el pago es en divisas. Facturar descuenta el inventario y genera el asiento automático en Contabilidad.</p>
+        <p className="nota">El IGTF ({igtfPct}%) se aplica en pagos en divisas. Las facturas a crédito quedan en <b>Tesorería → Cuentas por Cobrar</b>.</p>
       </section>
 
       <section className="tarjeta">
         <h2>📚 Facturas emitidas ({lista.length})</h2>
         <table>
-          <thead><tr><th>Número</th><th>Fecha</th><th>Cliente</th><th>Base $</th><th>IVA $</th><th>IGTF $</th><th>Total $</th><th>Total Bs</th><th>Pago</th></tr></thead>
+          <thead><tr><th>Número</th><th>Fecha</th><th>Cliente</th><th>Total $</th><th>Total Bs</th><th>Saldo $</th><th>Pago</th><th></th></tr></thead>
           <tbody>
-            {lista.map(([id, f]) => (
-              <tr key={id}>
-                <td>{String(f.numero)}</td>
-                <td>{String(f.fecha)}</td>
-                <td>{String(f.clienteNombre)}</td>
-                <td className="num">{money(Number(f.base))}</td>
-                <td className="num">{money(Number(f.iva))}</td>
-                <td className="num">{money(Number(f.igtf))}</td>
-                <td className="num"><b>{money(Number(f.total))}</b></td>
-                <td className="num">{money(red(Number(f.total) * Number(f.tasa)))}</td>
-                <td>{String(f.formaPago)}</td>
-              </tr>
-            ))}
+            {lista.map(([id, f]) => {
+              const saldo = red(Number(f.total) - Number(f.cobrado ?? 0));
+              return (
+                <tr key={id}>
+                  <td>{String(f.numero)}</td>
+                  <td>{String(f.fecha)}</td>
+                  <td>{String(f.clienteNombre)}</td>
+                  <td className="num"><b>{money(Number(f.total))}</b></td>
+                  <td className="num">{money(red(Number(f.total) * Number(f.tasa)))}</td>
+                  <td className="num">{String(f.formaPago).startsWith('Crédito') ? money(saldo) : '—'}</td>
+                  <td>{String(f.formaPago)}</td>
+                  <td><button className="primario" style={{padding: '6px 10px'}} onClick={() => imprimirFactura(f)}>🖨️ Imprimir</button></td>
+                </tr>
+              );
+            })}
           </tbody>
         </table>
         {lista.length === 0 && <p className="vacio">Todavía no hay facturas.</p>}

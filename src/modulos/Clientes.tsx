@@ -7,34 +7,65 @@ export default function Clientes() {
   const [rif, setRif] = useState('');
   const [nombre, setNombre] = useState('');
   const [telefono, setTelefono] = useState('');
+  const [direccion, setDireccion] = useState('');
+  const [email, setEmail] = useState('');
+  const [editandoId, setEditandoId] = useState('');
 
-  const agregar = () => {
+  const limpiar = () => {
+    setRif(''); setNombre(''); setTelefono(''); setDireccion(''); setEmail(''); setEditandoId('');
+  };
+
+  const guardar = () => {
     if (!rif || !nombre) {
       alert('Completa RIF y nombre.');
       return;
     }
-    store.addRow('clientes', {rif, nombre, telefono});
-    setRif(''); setNombre(''); setTelefono('');
+    const datos = {rif, nombre, telefono, direccion, email};
+    if (editandoId) {
+      store.setRow('clientes', editandoId, datos);
+    } else {
+      store.addRow('clientes', datos);
+    }
+    limpiar();
+  };
+
+  const editar = (id: string) => {
+    const c = clientes[id];
+    if (!c) return;
+    setRif(String(c.rif)); setNombre(String(c.nombre)); setTelefono(String(c.telefono));
+    setDireccion(String(c.direccion)); setEmail(String(c.email)); setEditandoId(id);
+  };
+
+  const borrar = (id: string) => {
+    if (confirm('¿Borrar este cliente?')) store.delRow('clientes', id);
   };
 
   return (
     <section className="tarjeta">
-      <h2>👥 Clientes</h2>
+      <h2>👥 Clientes {editandoId && <span className="badge pendiente">Editando</span>}</h2>
       <div className="formulario">
-        <input placeholder="RIF (ej. V-12345678-9)" value={rif} onChange={(e) => setRif(e.target.value)} />
+        <input placeholder="RIF / C.I. (ej. V-12345678-9)" value={rif} onChange={(e) => setRif(e.target.value)} />
         <input placeholder="Nombre o razón social" value={nombre} onChange={(e) => setNombre(e.target.value)} />
         <input placeholder="Teléfono" value={telefono} onChange={(e) => setTelefono(e.target.value)} />
-        <button className="primario" onClick={agregar}>Añadir</button>
+        <input placeholder="Correo electrónico" value={email} onChange={(e) => setEmail(e.target.value)} />
+        <input placeholder="Dirección fiscal completa (aparece en facturas y notas de entrega)" value={direccion} onChange={(e) => setDireccion(e.target.value)} style={{flexBasis: '100%'}} />
+        <button className="exito" onClick={guardar}>{editandoId ? '💾 Guardar cambios' : 'Añadir'}</button>
+        {editandoId && <button className="peligro" onClick={limpiar}>Cancelar</button>}
       </div>
       <table>
-        <thead><tr><th>RIF</th><th>Nombre</th><th>Teléfono</th><th></th></tr></thead>
+        <thead><tr><th>RIF</th><th>Nombre</th><th>Teléfono</th><th>Dirección</th><th>Email</th><th></th></tr></thead>
         <tbody>
           {Object.entries(clientes).map(([id, c]) => (
             <tr key={id}>
               <td>{String(c.rif)}</td>
               <td>{String(c.nombre)}</td>
               <td>{String(c.telefono)}</td>
-              <td><button className="peligro" onClick={() => store.delRow('clientes', id)}>Borrar</button></td>
+              <td>{String(c.direccion)}</td>
+              <td>{String(c.email)}</td>
+              <td style={{whiteSpace: 'nowrap'}}>
+                <button className="primario" style={{padding: '6px 10px'}} onClick={() => editar(id)}>Editar</button>
+                <button className="peligro" onClick={() => borrar(id)}>Borrar</button>
+              </td>
             </tr>
           ))}
         </tbody>

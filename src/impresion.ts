@@ -1,0 +1,127 @@
+import type {ItemPedido} from './store';
+import {store, money, red} from './store';
+
+export type DatosDocumento = {
+  empresa: string; rifEmpresa: string; direccionEmpresa: string; telefonoEmpresa: string;
+  titulo: string; numero: string; fecha: string;
+  clienteNombre: string; clienteRif: string; clienteDireccion: string; clienteTelefono: string;
+  items: ItemPedido[]; tasa: number; alicuota: number;
+  base: number; iva: number; igtf: number; total: number;
+  condicion: string; leyenda: string; conPrecios: boolean; conFirma: boolean;
+};
+
+export const datosEmpresa = () => ({
+  empresa: String(store.getValue('empresa') ?? ''),
+  rifEmpresa: String(store.getValue('rifEmpresa') ?? ''),
+  direccionEmpresa: String(store.getValue('direccionEmpresa') ?? ''),
+  telefonoEmpresa: String(store.getValue('telefonoEmpresa') ?? ''),
+});
+
+const esc = (s: string) =>
+  s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+
+export function imprimirDocumento(d: DatosDocumento) {
+  const bs = (n: number) => money(red(n * d.tasa));
+  const filas = d.items
+    .map(
+      (i) => `<tr>
+        <td class="c">${i.cantidad}</td>
+        <td>${esc(i.nombre)}</td>
+        ${d.conPrecios ? `<td class="r">${money(i.precio)}</td><td class="r">${money(red(i.precio * i.cantidad))}</td><td class="r">${bs(red(i.precio * i.cantidad))}</td>` : ''}
+      </tr>`,
+    )
+    .join('');
+
+  const totales = d.conPrecios
+    ? `<table class="tot">
+        <tr><td>Base imponible (Bs)</td><td class="r">${bs(d.base)}</td></tr>
+        <tr><td>IVA ${d.alicuota}% (Bs)</td><td class="r">${bs(d.iva)}</td></tr>
+        ${d.igtf > 0 ? `<tr><td>IGTF (Bs)</td><td class="r">${bs(d.igtf)}</td></tr>` : ''}
+        <tr class="gran"><td>TOTAL (Bs)</td><td class="r">${bs(d.total)}</td></tr>
+        <tr><td>Referencia (USD)</td><td class="r">$ ${money(d.total)}</td></tr>
+        <tr><td>Tasa BCV (Bs/USD)</td><td class="r">${money(d.tasa)}</td></tr>
+      </table>`
+    : '';
+
+  const firma = d.conFirma
+    ? `<div class="firma">
+        <div><span></span>Recibido por (nombre y firma)</div>
+        <div><span></span>Cédula</div>
+        <div><span></span>Fecha de recepción</div>
+      </div>`
+    : '';
+
+  const cuerpo = `
+    <div class="cab">
+      <div class="emisor">
+        <div class="nom">${esc(d.empresa)}</div>
+        <div><b>RIF:</b> ${esc(d.rifEmpresa)}</div>
+        <div>${esc(d.direccionEmpresa)}</div>
+        <div>${d.telefonoEmpresa ? 'Tel: ' + esc(d.telefonoEmpresa) : ''}</div>
+      </div>
+      <div class="docbox">
+        <div class="tit">${esc(d.titulo)}</div>
+        <div><b>Nº:</b> ${esc(d.numero)}</div>
+        <div><b>Fecha:</b> ${esc(d.fecha)}</div>
+      </div>
+    </div>
+    <div class="cliente">
+      <div><b>CLIENTE:</b> ${esc(d.clienteNombre)}</div>
+      <div><b>RIF/C.I.:</b> ${esc(d.clienteRif || '—')}</div>
+      <div><b>DIRECCIÓN:</b> ${esc(d.clienteDireccion || '—')}</div>
+      <div><b>TELÉFONO:</b> ${esc(d.clienteTelefono || '—')} &nbsp;&nbsp; <b>CONDICIÓN:</b> ${esc(d.condicion)}</div>
+    </div>
+    <table class="items">
+      <thead><tr>
+        <th>Cant.</th><th>Descripción</th>
+        ${d.conPrecios ? '<th>P. Unit $</th><th>Total $</th><th>Total Bs</th>' : ''}
+      </tr></thead>
+      <tbody>${filas || '<tr><td colspan="5" class="c">—</td></tr>'}</tbody>
+    </table>
+    ${totales}
+    ${firma}
+    <div class="ley">${esc(d.leyenda)}</div>`;
+
+  imprimirHTML(d.titulo + ' ' + d.numero, cuerpo);
+}
+
+function imprimirHTML(titulo: string, cuerpo: string) {
+  const iframe = document.createElement('iframe');
+  iframe.style.cssText = 'position:fixed;right:0;bottom:0;width:0;height:0;border:0;';
+  document.body.appendChild(iframe);
+  const doc = iframe.contentWindow?.document;
+  if (!doc) return;
+  doc.open();
+  doc.write(`<!doctype html><html><head><meta charset="utf-8"><title>${esc(titulo)}</title><style>
+    @page {size: A4; margin: 12mm;}
+    * {box-sizing: border-box;}
+    body {font-family: Arial, Helvetica, sans-serif; font-size: 12px; color: #000; margin: 0; padding: 8px;}
+    .cab {display: flex; justify-content: space-between; gap: 16px; margin-bottom: 10px;}
+    .emisor {flex: 1;}
+    .emisor .nom {font-size: 16px; font-weight: bold; margin-bottom: 4px;}
+    .docbox {border: 2px solid #000; border-radius: 6px; padding: 8px 14px; min-width: 200px; text-align: center;}
+    .docbox .tit {font-size: 15px; font-weight: bold; letter-spacing: 1px; margin-bottom: 4px;}
+    .cliente {border: 1px solid #000; border-radius: 6px; padding: 8px; margin-bottom: 10px; line-height: 1.6;}
+    table {width: 100%; border-collapse: collapse;}
+    .items th, .items td {border: 1px solid #000; padding: 5px 6px;}
+    .items th {background: #e8e8e8; text-align: left;}
+    .c {text-align: center;} .r {text-align: right;}
+    .tot {width: 280px; margin-left: auto; margin-top: 8px;}
+    .tot td {border: 1px solid #000; padding: 4px 6px;}
+    .tot .gran td {font-weight: bold; font-size: 13px; background: #e8e8e8;}
+    .firma {display: flex; gap: 32px; margin-top: 56px;}
+    .firma div {flex: 1; text-align: center; font-size: 11px;}
+    .firma span {display: block; border-top: 1px solid #000; margin-bottom: 4px;}
+    .ley {margin-top: 18px; font-size: 10px; color: #333; border-top: 1px solid #999; padding-top: 6px;}
+  </style></head><body>${cuerpo}</body></html>`);
+  doc.close();
+  const win = iframe.contentWindow;
+  if (!win) return;
+  const limpiar = () => iframe.remove();
+  win.addEventListener('afterprint', limpiar);
+  setTimeout(() => {
+    win.focus();
+    win.print();
+    setTimeout(limpiar, 120000);
+  }, 150);
+}

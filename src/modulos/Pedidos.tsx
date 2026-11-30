@@ -1,7 +1,8 @@
 import {useState} from 'react';
 import {useTable, useValue} from 'tinybase/ui-react';
 import type {ItemPedido} from '../store';
-import {store, money, red, hoy, numeroDoc} from '../store';
+import {store, money, red, hoy, siguienteNumero} from '../store';
+import {imprimirDocumento, datosEmpresa} from '../impresion';
 
 export default function Pedidos() {
   const productos = useTable('productos', store);
@@ -35,8 +36,9 @@ export default function Pedidos() {
     }
     const cliente = clientes[clienteId];
     store.addRow('pedidos', {
-      numero: numeroDoc('P'),
+      numero: siguienteNumero('seqPedido', 'P'),
       fecha: hoy(),
+      clienteId,
       clienteNombre: cliente ? String(cliente.nombre) : 'Consumidor final',
       items: JSON.stringify(items),
       total,
@@ -46,6 +48,61 @@ export default function Pedidos() {
     setItems([]);
     setClienteId('');
     alert('✅ Pedido guardado. Se sincroniza solo cuando haya internet.');
+  };
+
+  const datosCliente = (p: Record<string, unknown>) => {
+    const c = clientes[String(p.clienteId ?? '')] ??
+      Object.values(clientes).find((x) => String(x.nombre) === String(p.clienteNombre));
+    return {
+      clienteNombre: String(p.clienteNombre ?? 'Consumidor final'),
+      clienteRif: c ? String(c.rif) : '',
+      clienteDireccion: c ? String(c.direccion) : '',
+      clienteTelefono: c ? String(c.telefono) : '',
+    };
+  };
+
+  const imprimirPedido = (p: Record<string, unknown>) => {
+    const it = JSON.parse(String(p.items)) as ItemPedido[];
+    const t = Number(p.total);
+    imprimirDocumento({
+      ...datosEmpresa(),
+      titulo: 'PEDIDO',
+      numero: String(p.numero),
+      fecha: String(p.fecha),
+      ...datosCliente(p),
+      items: it,
+      tasa: Number(store.getValue('tasaBCV') ?? 1),
+      alicuota: Number(store.getValue('iva') ?? 16),
+      base: t, iva: 0, igtf: 0, total: t,
+      condicion: 'Pedido / Proforma',
+      leyenda: 'Documento NO fiscal. Pedido sujeto a confirmación de disponibilidad y precio.',
+      conPrecios: true,
+      conFirma: false,
+    });
+  };
+
+  const imprimirNota = (id: string, p: Record<string, unknown>) => {
+    let nota = String(p.notaNumero ?? '');
+    if (!nota) {
+      nota = siguienteNumero('seqNota', 'NE');
+      store.setCell('pedidos', id, 'notaNumero', nota);
+    }
+    const it = JSON.parse(String(p.items)) as ItemPedido[];
+    imprimirDocumento({
+      ...datosEmpresa(),
+      titulo: 'NOTA DE ENTREGA',
+      numero: nota,
+      fecha: hoy(),
+      ...datosCliente(p),
+      items: it,
+      tasa: Number(store.getValue('tasaBCV') ?? 1),
+      alicuota: 0,
+      base: 0, iva: 0, igtf: 0, total: 0,
+      condicion: 'Entrega de mercancía',
+      leyenda: 'Nota de Entrega. La mercancía descrita se entrega conforme. Documento no fiscal.',
+      conPrecios: false,
+      conFirma: true,
+    });
   };
 
   const lista = Object.entries(pedidos).sort(
@@ -108,8 +165,10 @@ export default function Pedidos() {
                 <span className={'badge ' + estado.toLowerCase()}>{estado}</span>
                 <div className="nota">{detalle}</div>
               </div>
-              <div>
+              <div style={{whiteSpace: 'nowrap'}}>
                 <b>${money(Number(p.total))}</b>
+                <button className="primario" style={{padding: '6px 10px', marginLeft: 8}} onClick={() => imprimirPedido(p)}>🖨️ Pedido</button>
+                <button className="primario" style={{padding: '6px 10px', marginLeft: 8}} onClick={() => imprimirNota(id, p)}>🖨️ Nota entrega</button>
                 {estado === 'Pendiente' && (
                   <button className="peligro" onClick={() => store.setCell('pedidos', id, 'estado', 'Anulado')}>Anular</button>
                 )}
@@ -117,7 +176,7 @@ export default function Pedidos() {
             </div>
           );
         })}
-        <p className="nota">Para convertir un pedido en factura (con IVA y asiento automático), ve a la pestaña <b>Facturación</b>.</p>
+        <p className="nota">Para convertir un pedido en factura (con IVA y asiento automático), ve a la pestaña <b>Facturación</b>. Los cobros a crédito se gestionan en <b>Tesorería</b>.</p>
       </section>
     </>
   );
