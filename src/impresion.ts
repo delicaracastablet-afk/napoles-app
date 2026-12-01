@@ -52,12 +52,12 @@ export function imprimirDocumento(d: DatosDocumento) {
           <tr class="gran"><td>TOTAL (USD)</td><td class="r">$ ${money(d.total)}</td></tr>
         </table>`
       : `<table class="tot">
-          <tr><td>Base imponible (Bs)</td><td class="r">${bs(d.base)}</td></tr>
-          ${d.iva > 0 ? `<tr><td>IVA ${d.alicuota}% (Bs)</td><td class="r">${bs(d.iva)}</td></tr>` : ''}
-          ${d.igtf > 0 ? `<tr><td>IGTF (Bs)</td><td class="r">${bs(d.igtf)}</td></tr>` : ''}
-          <tr class="gran"><td>TOTAL (Bs)</td><td class="r">${bs(d.total)}</td></tr>
-          <tr><td>Referencia (USD)</td><td class="r">$ ${money(d.total)}</td></tr>
-          <tr><td>Tasa BCV (Bs/USD)</td><td class="r">${money(d.tasa)}</td></tr>
+          <tr><th>Concepto</th><th>USD</th><th>Bs</th></tr>
+          <tr><td>Base imponible</td><td class="r">$ ${money(d.base)}</td><td class="r">${bs(d.base)}</td></tr>
+          ${d.iva > 0 ? `<tr><td>IVA ${d.alicuota}%</td><td class="r">$ ${money(d.iva)}</td><td class="r">${bs(d.iva)}</td></tr>` : ''}
+          ${d.igtf > 0 ? `<tr><td>IGTF</td><td class="r">$ ${money(d.igtf)}</td><td class="r">${bs(d.igtf)}</td></tr>` : ''}
+          <tr class="gran"><td>TOTAL</td><td class="r">$ ${money(d.total)}</td><td class="r">${bs(d.total)}</td></tr>
+          <tr><td colspan="2">Tasa BCV (Bs/USD)</td><td class="r">${money(d.tasa)}</td></tr>
         </table>`
     : '';
 
@@ -132,8 +132,9 @@ function imprimirHTML(titulo: string, cuerpo: string) {
     .items th, .items td {border: 1px solid #000; padding: 5px 6px;}
     .items th {background: #e8e8e8; text-align: left;}
     .c {text-align: center;} .r {text-align: right;}
-    .tot {width: 280px; margin-left: auto; margin-top: 8px;}
-    .tot td {border: 1px solid #000; padding: 4px 6px;}
+    .tot {width: 360px; margin-left: auto; margin-top: 8px;}
+    .tot td, .tot th {border: 1px solid #000; padding: 4px 6px;}
+    .tot th {background: #e8e8e8; text-align: left;}
     .tot .gran td {font-weight: bold; font-size: 13px; background: #e8e8e8;}
     .pago {border: 1px solid #000; border-radius: 6px; padding: 8px 10px; margin-top: 10px;}
     .pago .ptit {font-weight: bold; margin-bottom: 4px; letter-spacing: 0.5px;}
