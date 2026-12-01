@@ -53,6 +53,7 @@ export const store = createMergeableStore()
       vendedorId: {type: 'string', default: ''},
       vendedorNombre: {type: 'string', default: ''},
       zonaId: {type: 'string', default: ''},
+      cobradoNota: {type: 'number', default: 0},
       creado: {type: 'number', default: 0},
     },
     facturas: {
@@ -89,6 +90,15 @@ export const store = createMergeableStore()
     },
     cobros: {
       facturaNumero: {type: 'string', default: ''},
+      fecha: {type: 'string', default: ''},
+      monto: {type: 'number', default: 0},
+      igtf: {type: 'number', default: 0},
+      metodo: {type: 'string', default: ''},
+      creado: {type: 'number', default: 0},
+    },
+    cobrosNotas: {
+      notaNumero: {type: 'string', default: ''},
+      pedidoId: {type: 'string', default: ''},
       fecha: {type: 'string', default: ''},
       monto: {type: 'number', default: 0},
       igtf: {type: 'number', default: 0},
