@@ -140,6 +140,8 @@ export const store = createMergeableStore()
     direccionEmpresa: {type: 'string', default: ''},
     telefonoEmpresa: {type: 'string', default: ''},
     datosPago: {type: 'string', default: ''},
+    pagoTransferencia: {type: 'string', default: ''},
+    pagoMovil: {type: 'string', default: ''},
     mensajePie: {type: 'string', default: 'Gracias por su compra.'},
     papel: {type: 'string', default: 'carta'},
     tasaBCV: {type: 'number', default: 1},
@@ -195,6 +197,16 @@ export function iniciarApp(avisaEstado: (e: EstadoNube) => void): Promise<void> 
           clave: await hashClave('admin123'),
           creado: Date.now(),
         });
+      }
+
+      const viejoPago = String(store.getValue('datosPago') ?? '').trim();
+      if (
+        viejoPago &&
+        !String(store.getValue('pagoTransferencia') ?? '').trim() &&
+        !String(store.getValue('pagoMovil') ?? '').trim()
+      ) {
+        store.setValue('pagoTransferencia', viejoPago);
+        store.setValue('datosPago', '');
       }
 
       const url = import.meta.env.VITE_WS_URL as string | undefined;

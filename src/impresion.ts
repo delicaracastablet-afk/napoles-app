@@ -24,28 +24,20 @@ const esc = (s: string) =>
 
 export function imprimirDocumento(d: DatosDocumento) {
   const bs = (n: number) => money(red(n * d.tasa));
-  const datosPago = String(store.getValue('datosPago') ?? '').trim();
+  const pt = String(store.getValue('pagoTransferencia') ?? '').trim();
+  const pm = String(store.getValue('pagoMovil') ?? '').trim();
   const msgPie = String(store.getValue('mensajePie') ?? '').trim();
   const media = String(store.getValue('papel') ?? 'carta') === 'media';
-
-  const celdasPrecio = (i: ItemPedido) =>
-    d.soloUSD
-      ? `<td class="r">${money(i.precio)}</td><td class="r">${money(red(i.precio * i.cantidad))}</td>`
-      : `<td class="r">${money(i.precio)}</td><td class="r">${money(red(i.precio * i.cantidad))}</td><td class="r">${bs(red(i.precio * i.cantidad))}</td>`;
 
   const filas = d.items
     .map(
       (i) => `<tr>
         <td class="c">${i.cantidad}</td>
         <td>${esc(i.nombre)}</td>
-        ${d.conPrecios ? celdasPrecio(i) : ''}
+        ${d.conPrecios ? `<td class="r">${money(i.precio)}</td><td class="r">${money(red(i.precio * i.cantidad))}</td>` : ''}
       </tr>`,
     )
     .join('');
-
-  const encabezadoPrecios = d.soloUSD
-    ? '<th>P. Unit $</th><th>Total $</th>'
-    : '<th>P. Unit $</th><th>Total $</th><th>Total Bs</th>';
 
   const totales = d.conPrecios
     ? d.soloUSD
@@ -62,8 +54,8 @@ export function imprimirDocumento(d: DatosDocumento) {
         </table>`
     : '';
 
-  const pago = d.conPago !== false && datosPago
-    ? `<div class="pago"><div class="ptit">DATOS PARA PAGO</div><pre>${esc(datosPago)}</pre></div>`
+  const pago = d.conPago !== false && (pt || pm)
+    ? `<div class="pago"><div class="ptit">DATOS PARA PAGO</div><div class="pagoCols">${pt ? `<pre>${esc(pt)}</pre>` : ''}${pm ? `<pre>${esc(pm)}</pre>` : ''}</div></div>`
     : '';
 
   const firma = d.conFirma
@@ -99,9 +91,9 @@ export function imprimirDocumento(d: DatosDocumento) {
     <table class="items">
       <thead><tr>
         <th>Cant.</th><th>Descripción</th>
-        ${d.conPrecios ? encabezadoPrecios : ''}
+        ${d.conPrecios ? '<th>P. Unit $</th><th>Total $</th>' : ''}
       </tr></thead>
-      <tbody>${filas || '<tr><td colspan="5" class="c">—</td></tr>'}</tbody>
+      <tbody>${filas || '<tr><td colspan="4" class="c">—</td></tr>'}</tbody>
     </table>
     ${totales}
     ${pago}
@@ -139,7 +131,8 @@ function imprimirHTML(titulo: string, cuerpo: string, media: boolean) {
     .tot .gran td {font-weight: bold; font-size: 13px; background: #e8e8e8;}
     .pago {border: 1px solid #000; border-radius: 6px; padding: 8px 10px; margin-top: 10px;}
     .pago .ptit {font-weight: bold; margin-bottom: 4px; letter-spacing: 0.5px;}
-    .pago pre {margin: 0; font-family: Arial, Helvetica, sans-serif; font-size: 11px; white-space: pre-wrap; line-height: 1.5;}
+    .pagoCols {display: flex; gap: 12px;}
+    .pagoCols pre {flex: 1; margin: 0; font-family: Arial, Helvetica, sans-serif; font-size: 10.5px; white-space: pre-wrap; line-height: 1.45;}
     .firma {display: flex; gap: 32px; margin-top: 56px;}
     .firma div {flex: 1; text-align: center; font-size: 11px;}
     .firma span {display: block; border-top: 1px solid #000; margin-bottom: 4px;}
@@ -158,7 +151,8 @@ function imprimirHTML(titulo: string, cuerpo: string, media: boolean) {
     body.media .tot .gran td {font-size: 9.5px;}
     body.media .pago {padding: 3px 5px; margin-top: 4px; page-break-inside: avoid;}
     body.media .pago .ptit {margin-bottom: 2px; font-size: 9px;}
-    body.media .pago pre {font-size: 8px; line-height: 1.3;}
+    body.media .pagoCols {gap: 8px;}
+    body.media .pagoCols pre {font-size: 7.5px; line-height: 1.3;}
     body.media .firma {gap: 10px; margin-top: 26px;}
     body.media .firma div {font-size: 8px;}
     body.media .msg {font-size: 9px; margin-top: 4px;}

@@ -18,7 +18,8 @@ export default function Configuracion() {
   const [rif, setRif] = useState(String(store.getValue('rifEmpresa') ?? ''));
   const [direccion, setDireccion] = useState(String(store.getValue('direccionEmpresa') ?? ''));
   const [telefono, setTelefono] = useState(String(store.getValue('telefonoEmpresa') ?? ''));
-  const [datosPago, setDatosPago] = useState(String(store.getValue('datosPago') ?? ''));
+  const [pagoTransferencia, setPagoTransferencia] = useState(String(store.getValue('pagoTransferencia') ?? ''));
+  const [pagoMovil, setPagoMovil] = useState(String(store.getValue('pagoMovil') ?? ''));
   const [mensajePie, setMensajePie] = useState(String(store.getValue('mensajePie') ?? 'Gracias por su compra.'));
   const [papel, setPapel] = useState(String(store.getValue('papel') ?? 'carta'));
   const [tasa, setTasa] = useState(String(store.getValue('tasaBCV') ?? 1));
@@ -32,7 +33,8 @@ export default function Configuracion() {
       rifEmpresa: rif,
       direccionEmpresa: direccion,
       telefonoEmpresa: telefono,
-      datosPago,
+      pagoTransferencia,
+      pagoMovil,
       mensajePie,
       papel,
       tasaBCV: Number(tasa) || 1,
@@ -83,18 +85,29 @@ export default function Configuracion() {
             </select>
           </label>
         </div>
-        <p className="nota">En media carta todo se imprime compacto (letras y márgenes reducidos) para caber en la forma de 5.5 × 8.5 pulgadas. Aplica a facturas, pedidos y notas.</p>
+        <p className="nota">En media carta todo se imprime compacto para caber en la forma de 5.5 × 8.5 pulgadas.</p>
       </section>
 
       <section className="tarjeta">
-        <h2>🏦 Datos de pago impresos (factura y nota de entrega)</h2>
-        <label className="nota">Bloque de datos bancarios (se imprime tal cual lo escribas)
-          <textarea rows={8} value={datosPago} onChange={(e) => setDatosPago(e.target.value)} style={estiloArea} />
-        </label>
+        <h2>🏦 Datos de pago (se imprimen en dos columnas)</h2>
+        <div className="formulario" style={{alignItems: 'flex-start'}}>
+          <label className="nota" style={{flex: 1, minWidth: 240}}>Transferencia bancaria
+            <textarea rows={6} value={pagoTransferencia} onChange={(e) => setPagoTransferencia(e.target.value)} style={estiloArea} />
+          </label>
+          <label className="nota" style={{flex: 1, minWidth: 240}}>Pago móvil
+            <textarea rows={6} value={pagoMovil} onChange={(e) => setPagoMovil(e.target.value)} style={estiloArea} />
+          </label>
+        </div>
         <label className="nota" style={{display: 'block', marginTop: 12}}>Mensaje de cierre
           <input value={mensajePie} onChange={(e) => setMensajePie(e.target.value)} style={{width: '100%', marginTop: 4}} />
         </label>
-        <p className="nota">Pega aquí tus cuentas una sola vez: se sincroniza a todos los dispositivos y aparece en un recuadro "DATOS PARA PAGO" al imprimir. Cada empresa cliente pondrá los suyos.</p>
+        <div className="formulario" style={{marginTop: 12}}>
+          <button className="exito" onClick={guardar}>💾 Guardar configuración</button>
+        </div>
+        <p className="nota">
+          Al imprimir, la transferencia sale a la izquierda y el pago móvil a la derecha dentro del recuadro "DATOS PARA PAGO", aprovechando el ancho de la hoja.
+          Si tenías un bloque único antiguo, se movió solo al cuadro de Transferencia: repártelo entre los dos cuadros como prefieras.
+        </p>
       </section>
 
       <section className="tarjeta">
