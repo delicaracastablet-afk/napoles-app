@@ -6,6 +6,7 @@ export type DatosDocumento = {
   titulo: string; numero: string; fecha: string;
   clienteNombre: string; clienteRif: string; clienteDireccion: string; clienteTelefono: string;
   vendedor?: string; zona?: string;
+  comentario?: string;
   items: ItemPedido[]; tasa: number; alicuota: number;
   base: number; iva: number; igtf: number; total: number;
   condicion: string; leyenda: string; conPrecios: boolean; conFirma: boolean;
@@ -31,6 +32,7 @@ export function imprimirDocumento(d: DatosDocumento) {
   const media = String(store.getValue('papel') ?? 'carta') === 'media';
   const facturaPreimpresa = String(store.getValue('facturaPreimpresa') ?? 'si') === 'si';
   const conEncabezado = !(d.titulo === 'FACTURA' && facturaPreimpresa);
+  const comentario = (d.comentario ?? '').trim();
 
   const filas = d.items
     .map(
@@ -59,6 +61,10 @@ export function imprimirDocumento(d: DatosDocumento) {
 
   const pago = d.conPago !== false && (pt || pm)
     ? `<div class="pago"><div class="ptit">DATOS PARA PAGO</div><div class="pagoCols">${pt ? `<pre>${esc(pt)}</pre>` : ''}${pm ? `<pre>${esc(pm)}</pre>` : ''}</div></div>`
+    : '';
+
+  const comentarioHtml = comentario
+    ? `<div class="comentario"><div class="ptit">OBSERVACIONES</div><pre>${esc(comentario)}</pre></div>`
     : '';
 
   const firma = d.conFirma
@@ -109,6 +115,7 @@ export function imprimirDocumento(d: DatosDocumento) {
     </table>
     ${totales}
     ${pago}
+    ${comentarioHtml}
     ${firma}
     ${mensaje}
     <div class="ley">${esc(d.leyenda)}</div>`;
@@ -143,9 +150,11 @@ function imprimirHTML(titulo: string, cuerpo: string, media: boolean) {
     .tot th {background: #e8e8e8; text-align: left;}
     .tot .gran td {font-weight: bold; font-size: 13px; background: #e8e8e8;}
     .pago {border: 1px solid #000; border-radius: 6px; padding: 8px 10px; margin-top: 10px;}
-    .pago .ptit {font-weight: bold; margin-bottom: 4px; letter-spacing: 0.5px;}
+    .pago .ptit, .comentario .ptit {font-weight: bold; margin-bottom: 4px; letter-spacing: 0.5px;}
     .pagoCols {display: flex; gap: 12px;}
     .pagoCols pre {flex: 1; margin: 0; font-family: Arial, Helvetica, sans-serif; font-size: 10.5px; white-space: pre-wrap; line-height: 1.45;}
+    .comentario {border: 1px solid #000; border-radius: 6px; padding: 6px 8px; margin-top: 8px;}
+    .comentario pre {margin: 0; font-family: Arial, Helvetica, sans-serif; font-size: 10.5px; white-space: pre-wrap; line-height: 1.4;}
     .firma {display: flex; gap: 32px; margin-top: 56px;}
     .firma div {flex: 1; text-align: center; font-size: 11px;}
     .firma span {display: block; border-top: 1px solid #000; margin-bottom: 4px;}
@@ -163,9 +172,11 @@ function imprimirHTML(titulo: string, cuerpo: string, media: boolean) {
     body.media .tot td, body.media .tot th {padding: 1.5px 4px;}
     body.media .tot .gran td {font-size: 9.5px;}
     body.media .pago {padding: 3px 5px; margin-top: 4px; page-break-inside: avoid;}
-    body.media .pago .ptit {margin-bottom: 2px; font-size: 9px;}
+    body.media .pago .ptit, body.media .comentario .ptit {margin-bottom: 2px; font-size: 9px;}
     body.media .pagoCols {gap: 8px;}
     body.media .pagoCols pre {font-size: 7.5px; line-height: 1.3;}
+    body.media .comentario {padding: 3px 5px; margin-top: 4px; page-break-inside: avoid;}
+    body.media .comentario pre {font-size: 8px; line-height: 1.3;}
     body.media .firma {gap: 10px; margin-top: 26px;}
     body.media .firma div {font-size: 8px;}
     body.media .msg {font-size: 9px; margin-top: 4px;}

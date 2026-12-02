@@ -65,6 +65,7 @@ export const store = createMergeableStore()
       total: {type: 'number', default: 0},
       estado: {type: 'string', default: 'Abierta'},
       validoHasta: {type: 'string', default: ''},
+      comentario: {type: 'string', default: ''},
       vendedorId: {type: 'string', default: ''},
       vendedorNombre: {type: 'string', default: ''},
       zonaId: {type: 'string', default: ''},

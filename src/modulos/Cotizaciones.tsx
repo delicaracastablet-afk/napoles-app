@@ -4,20 +4,36 @@ import type {ItemPedido, Sesion} from '../store';
 import {store, money, red, hoy, siguienteNumero} from '../store';
 import {imprimirDocumento, datosEmpresa} from '../impresion';
 
+const estiloArea: React.CSSProperties = {
+  width: '100%',
+  background: '#0f172a',
+  color: '#e2e8f0',
+  border: '1px solid #475569',
+  borderRadius: 8,
+  padding: 10,
+  fontSize: '0.85rem',
+  fontFamily: 'inherit',
+  marginTop: 4,
+};
+
 export default function Cotizaciones({sesion}: {sesion: Sesion}) {
   const productos = useTable('productos', store);
   const clientes = useTable('clientes', store);
   const cotizaciones = useTable('cotizaciones', store);
   const zonas = useTable('zonas', store);
   const tasa = Number(useValue('tasaBCV', store) ?? 1);
+  const ivaPct = Number(useValue('iva', store) ?? 16);
 
   const [clienteId, setClienteId] = useState('');
   const [productoId, setProductoId] = useState('');
   const [cantidad, setCantidad] = useState('1');
   const [validoHasta, setValidoHasta] = useState(() => new Date(Date.now() + 7 * 86400000).toISOString().slice(0, 10));
+  const [comentario, setComentario] = useState('');
   const [items, setItems] = useState<ItemPedido[]>([]);
 
-  const total = red(items.reduce((s, i) => s + i.precio * i.cantidad, 0));
+  const base = red(items.reduce((s, i) => s + i.precio * i.cantidad, 0));
+  const ivaCalc = red((base * ivaPct) / 100);
+  const totalConIva = red(base + ivaCalc);
 
   const agregarItem = () => {
     const p = productos[productoId];
@@ -43,9 +59,10 @@ export default function Cotizaciones({sesion}: {sesion: Sesion}) {
       clienteId,
       clienteNombre: cliente ? String(cliente.nombre) : 'Consumidor final',
       items: JSON.stringify(items),
-      total,
+      total: base,
       estado: 'Abierta',
       validoHasta,
+      comentario,
       vendedorId: sesion.id,
       vendedorNombre: sesion.nombre,
       zonaId: cliente ? String(cliente.zonaId ?? '') : '',
@@ -53,7 +70,14 @@ export default function Cotizaciones({sesion}: {sesion: Sesion}) {
     });
     setItems([]);
     setClienteId('');
+    setComentario('');
     alert('✅ Cotización guardada.');
+  };
+
+  const editarComentario = (id: string) => {
+    const actual = String(cotizaciones[id]?.comentario ?? '');
+    const nuevo = prompt('Comentario / observaciones de la cotización:', actual);
+    if (nuevo !== null) store.setCell('cotizaciones', id, 'comentario', nuevo);
   };
 
   const datosCliente = (c: Record<string, unknown>) => {
@@ -69,6 +93,8 @@ export default function Cotizaciones({sesion}: {sesion: Sesion}) {
 
   const imprimir = (c: Record<string, unknown>) => {
     const zid = String(c.zonaId ?? '');
+    const b = Number(c.total);
+    const iv = red((b * ivaPct) / 100);
     imprimirDocumento({
       ...datosEmpresa(),
       titulo: 'COTIZACIÓN',
@@ -77,14 +103,16 @@ export default function Cotizaciones({sesion}: {sesion: Sesion}) {
       ...datosCliente(c),
       vendedor: String(c.vendedorNombre ?? ''),
       zona: zid && zonas[zid] ? String(zonas[zid].nombre) : '',
+      comentario: String(c.comentario ?? ''),
       items: JSON.parse(String(c.items)) as ItemPedido[],
       tasa: Number(store.getValue('tasaBCV') ?? 1),
-      alicuota: 0,
-      base: Number(c.total), iva: 0, igtf: 0, total: Number(c.total),
+      alicuota: ivaPct,
+      base: b, iva: iv, igtf: 0, total: red(b + iv),
       condicion: 'Validez hasta ' + String(c.validoHasta || '—'),
       leyenda: 'Cotización NO fiscal. Precios sujetos a variación sin previo aviso. No constituye compromiso de entrega.',
       conPrecios: true,
       conFirma: false,
+      conPago: false,
     });
   };
 
@@ -157,9 +185,15 @@ export default function Cotizaciones({sesion}: {sesion: Sesion}) {
             </tbody>
           </table>
         )}
-        <p><b>Total: ${money(total)} ≈ Bs {money(red(total * tasa))}</b></p>
+        <label className="nota" style={{display: 'block', marginTop: 10}}>Comentario / observaciones (se imprime solo en la cotización)
+          <textarea rows={3} value={comentario} onChange={(e) => setComentario(e.target.value)} style={estiloArea} />
+        </label>
+        <p>
+          <b>Base: ${money(base)} + IVA {ivaPct}%: ${money(ivaCalc)} = Total: ${money(totalConIva)}</b>
+          <span className="nota"> ≈ Bs {money(red(totalConIva * tasa))}</span>
+        </p>
         <button className="exito" onClick={guardar}>💾 Guardar cotización</button>
-        <p className="nota">La cotización no toca inventario ni contabilidad. Al aceptarla, se convierte en pedido con un clic.</p>
+        <p className="nota">La cotización no toca inventario ni contabilidad, y no imprime los datos de pago: en su lugar lleva tu comentario personalizado.</p>
       </section>
 
       <section className="tarjeta">
@@ -167,6 +201,8 @@ export default function Cotizaciones({sesion}: {sesion: Sesion}) {
         {lista.length === 0 && <p className="vacio">Todavía no hay cotizaciones.</p>}
         {lista.map(([id, c]) => {
           const estado = String(c.estado);
+          const b = Number(c.total);
+          const conIva = red(b * (1 + ivaPct / 100));
           const detalle = (JSON.parse(String(c.items)) as ItemPedido[])
             .map((i) => `${i.cantidad} × ${i.nombre}`).join(', ');
           return (
@@ -174,11 +210,13 @@ export default function Cotizaciones({sesion}: {sesion: Sesion}) {
               <div>
                 <b>{String(c.numero)}</b> · {String(c.fecha)} · {String(c.clienteNombre)}
                 <span className={'badge ' + (estado === 'Abierta' ? 'pendiente' : estado === 'Aceptada' ? 'facturado' : 'anulado')}>{estado}</span>
-                <div className="nota">Válida hasta {String(c.validoHasta)} · {detalle}</div>
+                <div className="nota">Válida hasta {String(c.validoHasta)} · Base ${money(b)} + IVA {ivaPct}% · {detalle}</div>
+                {String(c.comentario ?? '') && <div className="nota">💬 {String(c.comentario)}</div>}
               </div>
               <div style={{whiteSpace: 'nowrap'}}>
-                <b>${money(Number(c.total))}</b>
+                <b>${money(conIva)}</b>
                 <button className="primario" style={{padding: '6px 10px', marginLeft: 8}} onClick={() => imprimir(c)}>🖨️ Cotización</button>
+                <button className="primario" style={{padding: '6px 10px', marginLeft: 8}} onClick={() => editarComentario(id)}>✏️ Comentario</button>
                 {estado === 'Abierta' && (
                   <>
                     <button className="exito" style={{marginLeft: 8}} onClick={() => convertir(id)}>✅ Aceptar → pedido</button>
