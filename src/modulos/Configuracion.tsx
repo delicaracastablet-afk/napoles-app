@@ -22,6 +22,7 @@ export default function Configuracion() {
   const [pagoMovil, setPagoMovil] = useState(String(store.getValue('pagoMovil') ?? ''));
   const [mensajePie, setMensajePie] = useState(String(store.getValue('mensajePie') ?? 'Gracias por su compra.'));
   const [papel, setPapel] = useState(String(store.getValue('papel') ?? 'carta'));
+  const [encabezado, setEncabezado] = useState(String(store.getValue('encabezadoEmpresa') ?? 'no'));
   const [tasa, setTasa] = useState(String(store.getValue('tasaBCV') ?? 1));
   const [iva, setIva] = useState(String(store.getValue('iva') ?? 16));
   const [igtf, setIgtf] = useState(String(store.getValue('igtf') ?? 3));
@@ -37,6 +38,7 @@ export default function Configuracion() {
       pagoMovil,
       mensajePie,
       papel,
+      encabezadoEmpresa: encabezado,
       tasaBCV: Number(tasa) || 1,
       iva: Number(iva) || 0,
       igtf: Number(igtf) || 0,
@@ -66,13 +68,14 @@ export default function Configuracion() {
   return (
     <>
       <section className="tarjeta">
-        <h2>🏢 Empresa (estos datos salen en los documentos impresos)</h2>
+        <h2>🏢 Empresa</h2>
         <div className="formulario">
           <input placeholder="Nombre de la empresa" value={empresa} onChange={(e) => setEmpresa(e.target.value)} />
           <input placeholder="RIF de la empresa" value={rif} onChange={(e) => setRif(e.target.value)} />
           <input placeholder="Teléfono de la empresa" value={telefono} onChange={(e) => setTelefono(e.target.value)} />
           <input placeholder="Dirección fiscal de la empresa" value={direccion} onChange={(e) => setDireccion(e.target.value)} style={{flexBasis: '100%'}} />
         </div>
+        <p className="nota">Estos datos se usan internamente y solo se imprimen si activas el encabezado abajo (para hojas en blanco).</p>
       </section>
 
       <section className="tarjeta">
@@ -84,8 +87,17 @@ export default function Configuracion() {
               <option value="media">Media carta (5.5 × 8.5 in) — forma libre</option>
             </select>
           </label>
+          <label className="nota">Encabezado de empresa al imprimir
+            <select value={encabezado} onChange={(e) => setEncabezado(e.target.value)}>
+              <option value="no">Forma preimpresa (SIN encabezado de empresa)</option>
+              <option value="si">Hoja en blanco (INCLUIR encabezado de empresa)</option>
+            </select>
+          </label>
         </div>
-        <p className="nota">En media carta todo se imprime compacto para caber en la forma de 5.5 × 8.5 pulgadas.</p>
+        <p className="nota">
+          Con "Forma preimpresa", los documentos salen sin el bloque de nombre/RIF/dirección/teléfono de la empresa
+          (tu forma ya lo trae impreso) y aprovechan mejor el espacio. Solo queda el recuadro con el tipo de documento, número y fecha.
+        </p>
       </section>
 
       <section className="tarjeta">
@@ -104,10 +116,6 @@ export default function Configuracion() {
         <div className="formulario" style={{marginTop: 12}}>
           <button className="exito" onClick={guardar}>💾 Guardar configuración</button>
         </div>
-        <p className="nota">
-          Al imprimir, la transferencia sale a la izquierda y el pago móvil a la derecha dentro del recuadro "DATOS PARA PAGO", aprovechando el ancho de la hoja.
-          Si tenías un bloque único antiguo, se movió solo al cuadro de Transferencia: repártelo entre los dos cuadros como prefieras.
-        </p>
       </section>
 
       <section className="tarjeta">

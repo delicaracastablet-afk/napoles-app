@@ -29,6 +29,7 @@ export function imprimirDocumento(d: DatosDocumento) {
   const pm = String(store.getValue('pagoMovil') ?? '').trim();
   const msgPie = String(store.getValue('mensajePie') ?? '').trim();
   const media = String(store.getValue('papel') ?? 'carta') === 'media';
+  const conEncabezado = String(store.getValue('encabezadoEmpresa') ?? 'no') === 'si';
 
   const filas = d.items
     .map(
@@ -73,14 +74,18 @@ export function imprimirDocumento(d: DatosDocumento) {
     ? `<div><b>VENDEDOR:</b> ${esc(d.vendedor || '—')} &nbsp;&nbsp; <b>ZONA:</b> ${esc(d.zona || '—')}</div>`
     : '';
 
-  const cuerpo = `
-    <div class="cab">
-      <div class="emisor">
+  const emisor = conEncabezado
+    ? `<div class="emisor">
         <div class="nom">${esc(d.empresa)}</div>
         <div><b>RIF:</b> ${esc(d.rifEmpresa)}</div>
         <div>${esc(d.direccionEmpresa)}</div>
         <div>${d.telefonoEmpresa ? 'Tel: ' + esc(d.telefonoEmpresa) : ''}</div>
-      </div>
+      </div>`
+    : '';
+
+  const cuerpo = `
+    <div class="cab${conEncabezado ? '' : ' cabsolo'}">
+      ${emisor}
       <div class="docbox">
         <div class="tit">${esc(d.titulo)}</div>
         <div><b>Nº:</b> ${esc(d.numero)}</div>
@@ -122,6 +127,7 @@ function imprimirHTML(titulo: string, cuerpo: string, media: boolean) {
     * {box-sizing: border-box;}
     body {font-family: Arial, Helvetica, sans-serif; font-size: 12px; color: #000; margin: 0; padding: 8px;}
     .cab {display: flex; justify-content: space-between; gap: 16px; margin-bottom: 10px;}
+    .cab.cabsolo {justify-content: flex-end;}
     .emisor {flex: 1;}
     .emisor .nom {font-size: 16px; font-weight: bold; margin-bottom: 4px;}
     .docbox {border: 2px solid #000; border-radius: 6px; padding: 8px 14px; min-width: 200px; text-align: center;}
