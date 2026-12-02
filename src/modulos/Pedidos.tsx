@@ -76,6 +76,14 @@ export default function Pedidos({sesion}: {sesion: Sesion}) {
     };
   };
 
+  const datosVenta = (p: Record<string, unknown>) => {
+    const zid = String(p.zonaId ?? '');
+    return {
+      vendedor: String(p.vendedorNombre ?? ''),
+      zona: zid && zonas[zid] ? String(zonas[zid].nombre) : '',
+    };
+  };
+
   const imprimirPedido = (p: Record<string, unknown>) => {
     const it = JSON.parse(String(p.items)) as ItemPedido[];
     const t = Number(p.total);
@@ -85,6 +93,7 @@ export default function Pedidos({sesion}: {sesion: Sesion}) {
       numero: String(p.numero),
       fecha: String(p.fecha),
       ...datosCliente(p),
+      ...datosVenta(p),
       items: it,
       tasa: Number(store.getValue('tasaBCV') ?? 1),
       alicuota: Number(store.getValue('iva') ?? 16),
@@ -110,6 +119,7 @@ export default function Pedidos({sesion}: {sesion: Sesion}) {
       numero: nota,
       fecha: hoy(),
       ...datosCliente(p),
+      ...datosVenta(p),
       items: it,
       tasa: Number(store.getValue('tasaBCV') ?? 1),
       alicuota: 0,
@@ -227,7 +237,7 @@ export default function Pedidos({sesion}: {sesion: Sesion}) {
             </div>
           );
         })}
-        <p className="nota">Para convertir un pedido en factura (con IVA y asiento automático), ve a la pestaña <b>Facturación</b>. Los cobros a crédito se gestionan en <b>Tesorería</b>.</p>
+        <p className="nota">Para convertir un pedido en factura (con IVA y asiento automático), ve a la pestaña <b>Facturación</b>. Los cobros a crédito se gestionan en <b>Tesorería</b> y <b>CxC Notas</b>.</p>
       </section>
     </>
   );

@@ -64,6 +64,8 @@ export const store = createMergeableStore()
       clienteRif: {type: 'string', default: ''},
       clienteDireccion: {type: 'string', default: ''},
       clienteTelefono: {type: 'string', default: ''},
+      vendedorNombre: {type: 'string', default: ''},
+      zonaNombre: {type: 'string', default: ''},
       items: {type: 'string', default: '[]'},
       base: {type: 'number', default: 0},
       iva: {type: 'number', default: 0},

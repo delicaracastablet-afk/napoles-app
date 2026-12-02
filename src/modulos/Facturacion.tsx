@@ -10,6 +10,7 @@ export default function Facturacion() {
   const pedidos = useTable('pedidos', store);
   const facturas = useTable('facturas', store);
   const clientes = useTable('clientes', store);
+  const zonas = useTable('zonas', store);
   const tasa = Number(useValue('tasaBCV', store) ?? 1);
   const ivaPct = Number(useValue('iva', store) ?? 16);
   const igtfPct = Number(useValue('igtf', store) ?? 3);
@@ -26,6 +27,8 @@ export default function Facturacion() {
 
     const cliente = clientes[String(ped.clienteId ?? '')] ??
       Object.values(clientes).find((c) => String(c.nombre) === String(ped.clienteNombre));
+    const zid = String(ped.zonaId ?? '');
+    const zonaNombre = zid && zonas[zid] ? String(zonas[zid].nombre) : '';
 
     const lineas: LineaAsiento[] = [
       {cuenta: forma.startsWith('Crédito') ? '1102' : '1101', debe: total, haber: 0},
@@ -49,6 +52,8 @@ export default function Facturacion() {
       clienteRif: cliente ? String(cliente.rif) : '',
       clienteDireccion: cliente ? String(cliente.direccion) : '',
       clienteTelefono: cliente ? String(cliente.telefono) : '',
+      vendedorNombre: String(ped.vendedorNombre ?? ''),
+      zonaNombre,
       items: String(ped.items),
       base, iva, igtf, total, tasa, formaPago: forma, cobrado: 0, creado: Date.now(),
     });
@@ -74,6 +79,8 @@ export default function Facturacion() {
       clienteRif: String(f.clienteRif ?? ''),
       clienteDireccion: String(f.clienteDireccion ?? ''),
       clienteTelefono: String(f.clienteTelefono ?? ''),
+      vendedor: String(f.vendedorNombre ?? ''),
+      zona: String(f.zonaNombre ?? ''),
       items: JSON.parse(String(f.items ?? '[]')) as ItemPedido[],
       tasa: Number(f.tasa) || tasa,
       alicuota: ivaPct,

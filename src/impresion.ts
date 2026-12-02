@@ -5,6 +5,7 @@ export type DatosDocumento = {
   empresa: string; rifEmpresa: string; direccionEmpresa: string; telefonoEmpresa: string;
   titulo: string; numero: string; fecha: string;
   clienteNombre: string; clienteRif: string; clienteDireccion: string; clienteTelefono: string;
+  vendedor?: string; zona?: string;
   items: ItemPedido[]; tasa: number; alicuota: number;
   base: number; iva: number; igtf: number; total: number;
   condicion: string; leyenda: string; conPrecios: boolean; conFirma: boolean;
@@ -68,6 +69,10 @@ export function imprimirDocumento(d: DatosDocumento) {
 
   const mensaje = msgPie ? `<div class="msg">${esc(msgPie)}</div>` : '';
 
+  const lineaVendedor = d.vendedor || d.zona
+    ? `<div><b>VENDEDOR:</b> ${esc(d.vendedor || '—')} &nbsp;&nbsp; <b>ZONA:</b> ${esc(d.zona || '—')}</div>`
+    : '';
+
   const cuerpo = `
     <div class="cab">
       <div class="emisor">
@@ -87,6 +92,7 @@ export function imprimirDocumento(d: DatosDocumento) {
       <div><b>RIF/C.I.:</b> ${esc(d.clienteRif || '—')}</div>
       <div><b>DIRECCIÓN:</b> ${esc(d.clienteDireccion || '—')}</div>
       <div><b>TELÉFONO:</b> ${esc(d.clienteTelefono || '—')} &nbsp;&nbsp; <b>CONDICIÓN:</b> ${esc(d.condicion)}</div>
+      ${lineaVendedor}
     </div>
     <table class="items">
       <thead><tr>
