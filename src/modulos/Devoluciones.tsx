@@ -11,12 +11,14 @@ export default function Devoluciones() {
 
   const [facturaId, setFacturaId] = useState('');
   const [cants, setCants] = useState<Record<string, number>>({});
+  const [precios, setPrecios] = useState<Record<string, number>>({});
   const [motivo, setMotivo] = useState('');
 
   const factura = facturas[facturaId];
   const itemsFactura = factura ? (JSON.parse(String(factura.items ?? '[]')) as ItemPedido[]) : [];
+  const precioDe = (n: number, original: number) => precios[String(n)] ?? original;
   const devItems = itemsFactura
-    .map((it, n) => ({...it, dev: cants[String(n)] ?? 0}))
+    .map((it, n) => ({...it, precio: precioDe(n, it.precio), dev: cants[String(n)] ?? 0}))
     .filter((x) => x.dev > 0);
   const base = red(devItems.reduce((s, i) => s + i.precio * i.dev, 0));
   const iva = factura && Number(factura.base) > 0 ? red((base * Number(factura.iva)) / Number(factura.base)) : 0;
@@ -25,6 +27,7 @@ export default function Devoluciones() {
   const cambiarFactura = (id: string) => {
     setFacturaId(id);
     setCants({});
+    setPrecios({});
   };
 
   const registrar = () => {
@@ -69,7 +72,7 @@ export default function Devoluciones() {
       creado: Date.now(),
     });
     store.setCell('facturas', facturaId, 'devuelto', red(Number(factura.devuelto ?? 0) + total));
-    setFacturaId(''); setCants({}); setMotivo('');
+    setFacturaId(''); setCants({}); setPrecios({}); setMotivo('');
     alert(`✅ Devolución ${numero} registrada: inventario repuesto y asiento de reverso generado. Imprime la nota de crédito abajo.`);
   };
 
@@ -120,20 +123,27 @@ export default function Devoluciones() {
         {factura && (
           <>
             <table>
-              <thead><tr><th>Producto</th><th>Vendido</th><th>Precio $</th><th>Cantidad a devolver</th></tr></thead>
+              <thead><tr><th>Producto</th><th>Vendido</th><th>Precio $ (editable)</th><th>Cantidad a devolver</th></tr></thead>
               <tbody>
                 {itemsFactura.map((it, n) => (
                   <tr key={n}>
                     <td>{it.nombre}</td>
                     <td className="num">{it.cantidad}</td>
-                    <td className="num">{money(it.precio)}</td>
+                    <td>
+                      <input
+                        type="number" min="0" step="0.01"
+                        value={precioDe(n, it.precio)}
+                        onChange={(e) => setPrecios({...precios, [String(n)]: Math.max(0, Number(e.target.value) || 0)})}
+                        style={{maxWidth: 110, textAlign: 'right'}}
+                      />
+                    </td>
                     <td>
                       <input
                         type="number"
                         min="0"
                         max={it.cantidad}
                         value={cants[String(n)] ?? 0}
-                        onChange={(e) => setCants({...cants, [String(n)]: Math.max(0, Math.min(Number(e.target.value) || 0, it.cantidad))})}
+                        onChange={(e) => setCants({...cants, [String(n)]]: Math.max(0, Math.min(Number(e.target.value) || 0, it.cantidad))})}
                         style={{maxWidth: 110}}
                       />
                     </td>
@@ -148,7 +158,7 @@ export default function Devoluciones() {
               <b>Reverso: base ${money(base)} + IVA ${money(iva)} = ${money(total)}</b> ≈ Bs {money(red(total * tasa))}
             </p>
             <button className="exito" onClick={registrar}>↩️ Registrar devolución</button>
-            <p className="nota">Al registrar: el inventario se repone, se genera el asiento que reversa la venta (Ventas y IVA al Debe) y queda lista la nota de crédito para imprimir.</p>
+            <p className="nota">El precio viene de la factura, pero puedes ajustarlo por línea (por ejemplo, devolución con precio negociado). Al registrar: el inventario se repone, se genera el asiento de reverso y queda lista la nota de crédito.</p>
           </>
         )}
       </section>

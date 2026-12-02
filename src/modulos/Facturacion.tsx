@@ -15,6 +15,14 @@ export default function Facturacion() {
   const ivaPct = Number(useValue('iva', store) ?? 16);
   const igtfPct = Number(useValue('igtf', store) ?? 3);
   const [formas, setFormas] = useState<Record<string, string>>({});
+  const [editPrecios, setEditPrecios] = useState<Record<string, boolean>>({});
+
+  const cambiarPrecioPedido = (id: string, itemsActuales: ItemPedido[], n: number, precio: number) => {
+    const arr = itemsActuales.map((x, xi) => (xi === n ? {...x, precio: Math.max(0, precio)} : x));
+    const nuevoTotal = red(arr.reduce((s, x) => s + x.precio * x.cantidad, 0));
+    store.setCell('pedidos', id, 'items', JSON.stringify(arr));
+    store.setCell('pedidos', id, 'total', nuevoTotal);
+  };
 
   const facturar = (id: string) => {
     const ped = pedidos[id];
@@ -102,24 +110,57 @@ export default function Facturacion() {
       <section className="tarjeta">
         <h2>🧾 Facturar pedidos pendientes</h2>
         {pendientes.length === 0 && <p className="vacio">No hay pedidos pendientes. Crea uno en la pestaña Pedidos.</p>}
-        {pendientes.map(([id, p]) => (
-          <div key={id} className="fila-pedido">
-            <div>
-              <b>{String(p.numero)}</b> · {String(p.clienteNombre)} · <b>${money(Number(p.total))}</b>
-              <div className="nota">IVA {ivaPct}% = ${money(red((Number(p.total) * ivaPct) / 100))}</div>
+        {pendientes.map(([id, p]) => {
+          const itemsPed = JSON.parse(String(p.items)) as ItemPedido[];
+          return (
+            <div key={id}>
+              <div className="fila-pedido">
+                <div>
+                  <b>{String(p.numero)}</b> · {String(p.clienteNombre)} · <b>${money(Number(p.total))}</b>
+                  <div className="nota">IVA {ivaPct}% = ${money(red((Number(p.total) * ivaPct) / 100))}</div>
+                </div>
+                <div className="formulario" style={{marginBottom: 0}}>
+                  <button
+                    className="primario"
+                    onClick={() => setEditPrecios({...editPrecios, [id]: !editPrecios[id]})}
+                  >
+                    ✏️ Precios
+                  </button>
+                  <select
+                    value={formas[id] ?? FORMAS[0]}
+                    onChange={(e) => setFormas({...formas, [id]: e.target.value})}
+                  >
+                    {FORMAS.map((f) => <option key={f} value={f}>{f}</option>)}
+                  </select>
+                  <button className="exito" onClick={() => facturar(id)}>Facturar</button>
+                </div>
+              </div>
+              {editPrecios[id] && (
+                <table style={{marginTop: 8}}>
+                  <thead><tr><th>Producto</th><th>Cant.</th><th>Precio $ (editable)</th><th>Subtotal $</th></tr></thead>
+                  <tbody>
+                    {itemsPed.map((it, n) => (
+                      <tr key={n}>
+                        <td>{it.nombre}</td>
+                        <td className="num">{it.cantidad}</td>
+                        <td>
+                          <input
+                            type="number" min="0" step="0.01"
+                            value={it.precio}
+                            onChange={(e) => cambiarPrecioPedido(id, itemsPed, n, Number(e.target.value) || 0)}
+                            style={{maxWidth: 110, textAlign: 'right'}}
+                          />
+                        </td>
+                        <td className="num">{money(red(it.precio * it.cantidad))}</td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              )}
             </div>
-            <div className="formulario" style={{marginBottom: 0}}>
-              <select
-                value={formas[id] ?? FORMAS[0]}
-                onChange={(e) => setFormas({...formas, [id]: e.target.value})}
-              >
-                {FORMAS.map((f) => <option key={f} value={f}>{f}</option>)}
-              </select>
-              <button className="exito" onClick={() => facturar(id)}>Facturar</button>
-            </div>
-          </div>
-        ))}
-        <p className="nota">El IGTF ({igtfPct}%) se aplica en pagos en divisas. Las facturas a crédito quedan en <b>Tesorería → Cuentas por Cobrar</b>.</p>
+          );
+        })}
+        <p className="nota">Con ✏️ Precios ajustas el precio de cada línea antes de facturar (el total y el IVA se recalculan solos). El IGTF ({igtfPct}%) se aplica en pagos en divisas. Las facturas a crédito quedan en <b>Tesorería → Cuentas por Cobrar</b>.</p>
       </section>
 
       <section className="tarjeta">

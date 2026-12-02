@@ -41,6 +41,10 @@ export default function Pedidos({sesion}: {sesion: Sesion}) {
     setCantidad('1');
   };
 
+  const cambiarPrecio = (n: number, precio: number) => {
+    setItems(items.map((x, xi) => (xi === n ? {...x, precio: Math.max(0, precio)} : x)));
+  };
+
   const guardar = () => {
     if (items.length === 0) {
       alert('Agrega al menos un producto.');
@@ -172,13 +176,20 @@ export default function Pedidos({sesion}: {sesion: Sesion}) {
         </div>
         {items.length > 0 && (
           <table>
-            <thead><tr><th>Producto</th><th>Cant.</th><th>Precio $</th><th>Subtotal $</th><th></th></tr></thead>
+            <thead><tr><th>Producto</th><th>Cant.</th><th>Precio $ (editable)</th><th>Subtotal $</th><th></th></tr></thead>
             <tbody>
               {items.map((i, n) => (
                 <tr key={n}>
                   <td>{i.nombre}</td>
                   <td className="num">{i.cantidad}</td>
-                  <td className="num">{money(i.precio)}</td>
+                  <td>
+                    <input
+                      type="number" min="0" step="0.01"
+                      value={i.precio}
+                      onChange={(e) => cambiarPrecio(n, Number(e.target.value) || 0)}
+                      style={{maxWidth: 110, textAlign: 'right'}}
+                    />
+                  </td>
                   <td className="num">{money(red(i.precio * i.cantidad))}</td>
                   <td><button className="peligro" onClick={() => setItems(items.filter((_, x) => x !== n))}>✕</button></td>
                 </tr>
@@ -188,6 +199,7 @@ export default function Pedidos({sesion}: {sesion: Sesion}) {
         )}
         <p><b>Total: ${money(total)} ≈ Bs {money(red(total * tasa))}</b></p>
         <button className="exito" onClick={guardar}>💾 Guardar pedido</button>
+        <p className="nota">El precio llega desde el producto, pero puedes escribir otro precio en cada línea (ofertas, precios especiales). El total se recalcula solo.</p>
       </section>
 
       <section className="tarjeta">

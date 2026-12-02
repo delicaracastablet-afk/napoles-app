@@ -47,6 +47,10 @@ export default function Cotizaciones({sesion}: {sesion: Sesion}) {
     setCantidad('1');
   };
 
+  const cambiarPrecio = (n: number, precio: number) => {
+    setItems(items.map((x, xi) => (xi === n ? {...x, precio: Math.max(0, precio)} : x)));
+  };
+
   const guardar = () => {
     if (items.length === 0) {
       alert('Agrega al menos un producto.');
@@ -171,13 +175,20 @@ export default function Cotizaciones({sesion}: {sesion: Sesion}) {
         </div>
         {items.length > 0 && (
           <table>
-            <thead><tr><th>Producto</th><th>Cant.</th><th>Precio $</th><th>Subtotal $</th><th></th></tr></thead>
+            <thead><tr><th>Producto</th><th>Cant.</th><th>Precio $ (editable)</th><th>Subtotal $</th><th></th></tr></thead>
             <tbody>
               {items.map((i, n) => (
                 <tr key={n}>
                   <td>{i.nombre}</td>
                   <td className="num">{i.cantidad}</td>
-                  <td className="num">{money(i.precio)}</td>
+                  <td>
+                    <input
+                      type="number" min="0" step="0.01"
+                      value={i.precio}
+                      onChange={(e) => cambiarPrecio(n, Number(e.target.value) || 0)}
+                      style={{maxWidth: 110, textAlign: 'right'}}
+                    />
+                  </td>
                   <td className="num">{money(red(i.precio * i.cantidad))}</td>
                   <td><button className="peligro" onClick={() => setItems(items.filter((_, x) => x !== n))}>✕</button></td>
                 </tr>
@@ -193,7 +204,7 @@ export default function Cotizaciones({sesion}: {sesion: Sesion}) {
           <span className="nota"> ≈ Bs {money(red(totalConIva * tasa))}</span>
         </p>
         <button className="exito" onClick={guardar}>💾 Guardar cotización</button>
-        <p className="nota">La cotización no toca inventario ni contabilidad, y no imprime los datos de pago: en su lugar lleva tu comentario personalizado.</p>
+        <p className="nota">Puedes ajustar el precio de cada línea (negociación, descuentos). La cotización no toca inventario ni contabilidad.</p>
       </section>
 
       <section className="tarjeta">
