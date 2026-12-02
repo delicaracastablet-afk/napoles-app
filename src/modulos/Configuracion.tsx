@@ -20,6 +20,7 @@ export default function Configuracion() {
   const [telefono, setTelefono] = useState(String(store.getValue('telefonoEmpresa') ?? ''));
   const [datosPago, setDatosPago] = useState(String(store.getValue('datosPago') ?? ''));
   const [mensajePie, setMensajePie] = useState(String(store.getValue('mensajePie') ?? 'Gracias por su compra.'));
+  const [papel, setPapel] = useState(String(store.getValue('papel') ?? 'carta'));
   const [tasa, setTasa] = useState(String(store.getValue('tasaBCV') ?? 1));
   const [iva, setIva] = useState(String(store.getValue('iva') ?? 16));
   const [igtf, setIgtf] = useState(String(store.getValue('igtf') ?? 3));
@@ -33,6 +34,7 @@ export default function Configuracion() {
       telefonoEmpresa: telefono,
       datosPago,
       mensajePie,
+      papel,
       tasaBCV: Number(tasa) || 1,
       iva: Number(iva) || 0,
       igtf: Number(igtf) || 0,
@@ -69,6 +71,19 @@ export default function Configuracion() {
           <input placeholder="Teléfono de la empresa" value={telefono} onChange={(e) => setTelefono(e.target.value)} />
           <input placeholder="Dirección fiscal de la empresa" value={direccion} onChange={(e) => setDireccion(e.target.value)} style={{flexBasis: '100%'}} />
         </div>
+      </section>
+
+      <section className="tarjeta">
+        <h2>🖨️ Impresión</h2>
+        <div className="formulario">
+          <label className="nota">Tamaño de papel (forma libre)
+            <select value={papel} onChange={(e) => setPapel(e.target.value)}>
+              <option value="carta">Carta completa (8.5 × 11 in)</option>
+              <option value="media">Media carta (5.5 × 8.5 in) — forma libre</option>
+            </select>
+          </label>
+        </div>
+        <p className="nota">En media carta todo se imprime compacto (letras y márgenes reducidos) para caber en la forma de 5.5 × 8.5 pulgadas. Aplica a facturas, pedidos y notas.</p>
       </section>
 
       <section className="tarjeta">

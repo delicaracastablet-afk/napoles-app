@@ -141,6 +141,7 @@ export const store = createMergeableStore()
     telefonoEmpresa: {type: 'string', default: ''},
     datosPago: {type: 'string', default: ''},
     mensajePie: {type: 'string', default: 'Gracias por su compra.'},
+    papel: {type: 'string', default: 'carta'},
     tasaBCV: {type: 'number', default: 1},
     iva: {type: 'number', default: 16},
     igtf: {type: 'number', default: 3},

@@ -26,6 +26,7 @@ export function imprimirDocumento(d: DatosDocumento) {
   const bs = (n: number) => money(red(n * d.tasa));
   const datosPago = String(store.getValue('datosPago') ?? '').trim();
   const msgPie = String(store.getValue('mensajePie') ?? '').trim();
+  const media = String(store.getValue('papel') ?? 'carta') === 'media';
 
   const celdasPrecio = (i: ItemPedido) =>
     d.soloUSD
@@ -108,10 +109,10 @@ export function imprimirDocumento(d: DatosDocumento) {
     ${mensaje}
     <div class="ley">${esc(d.leyenda)}</div>`;
 
-  imprimirHTML(d.titulo + ' ' + d.numero, cuerpo);
+  imprimirHTML(d.titulo + ' ' + d.numero, cuerpo, media);
 }
 
-function imprimirHTML(titulo: string, cuerpo: string) {
+function imprimirHTML(titulo: string, cuerpo: string, media: boolean) {
   const iframe = document.createElement('iframe');
   iframe.style.cssText = 'position:fixed;right:0;bottom:0;width:0;height:0;border:0;';
   document.body.appendChild(iframe);
@@ -119,7 +120,7 @@ function imprimirHTML(titulo: string, cuerpo: string) {
   if (!doc) return;
   doc.open();
   doc.write(`<!doctype html><html><head><meta charset="utf-8"><title>${esc(titulo)}</title><style>
-    @page {size: A4; margin: 12mm;}
+    @page {${media ? 'size: 5.5in 8.5in; margin: 7mm;' : 'size: letter; margin: 12mm;'}}
     * {box-sizing: border-box;}
     body {font-family: Arial, Helvetica, sans-serif; font-size: 12px; color: #000; margin: 0; padding: 8px;}
     .cab {display: flex; justify-content: space-between; gap: 16px; margin-bottom: 10px;}
@@ -144,7 +145,23 @@ function imprimirHTML(titulo: string, cuerpo: string) {
     .firma span {display: block; border-top: 1px solid #000; margin-bottom: 4px;}
     .msg {text-align: center; font-weight: bold; font-size: 12px; margin-top: 12px;}
     .ley {margin-top: 12px; font-size: 10px; color: #333; border-top: 1px solid #999; padding-top: 6px;}
-  </style></head><body>${cuerpo}</body></html>`);
+    body.media {font-size: 9.5px; padding: 2px;}
+    body.media .cab {gap: 6px; margin-bottom: 5px;}
+    body.media .emisor .nom {font-size: 12px; margin-bottom: 2px;}
+    body.media .docbox {min-width: 130px; padding: 4px 8px; border-width: 1.5px;}
+    body.media .docbox .tit {font-size: 11px; margin-bottom: 2px;}
+    body.media .cliente {padding: 4px 6px; margin-bottom: 5px; line-height: 1.35;}
+    body.media .items th, body.media .items td {padding: 2px 3px;}
+    body.media .tot {width: 100%; margin-top: 5px;}
+    body.media .tot td, body.media .tot th {padding: 2px 4px;}
+    body.media .tot .gran td {font-size: 10px;}
+    body.media .pago {padding: 4px 6px; margin-top: 5px;}
+    body.media .pago pre {font-size: 8.5px; line-height: 1.35;}
+    body.media .firma {gap: 12px; margin-top: 34px;}
+    body.media .firma div {font-size: 8.5px;}
+    body.media .msg {font-size: 9.5px; margin-top: 6px;}
+    body.media .ley {font-size: 7.5px; margin-top: 6px; padding-top: 3px;}
+  </style></head><body class="${media ? 'media' : ''}">${cuerpo}</body></html>`);
   doc.close();
   const win = iframe.contentWindow;
   if (!win) return;
