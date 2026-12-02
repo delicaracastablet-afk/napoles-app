@@ -22,7 +22,7 @@ export default function Configuracion() {
   const [pagoMovil, setPagoMovil] = useState(String(store.getValue('pagoMovil') ?? ''));
   const [mensajePie, setMensajePie] = useState(String(store.getValue('mensajePie') ?? 'Gracias por su compra.'));
   const [papel, setPapel] = useState(String(store.getValue('papel') ?? 'carta'));
-  const [encabezado, setEncabezado] = useState(String(store.getValue('encabezadoEmpresa') ?? 'no'));
+  const [preimpresa, setPreimpresa] = useState(String(store.getValue('facturaPreimpresa') ?? 'si'));
   const [tasa, setTasa] = useState(String(store.getValue('tasaBCV') ?? 1));
   const [iva, setIva] = useState(String(store.getValue('iva') ?? 16));
   const [igtf, setIgtf] = useState(String(store.getValue('igtf') ?? 3));
@@ -38,7 +38,7 @@ export default function Configuracion() {
       pagoMovil,
       mensajePie,
       papel,
-      encabezadoEmpresa: encabezado,
+      facturaPreimpresa: preimpresa,
       tasaBCV: Number(tasa) || 1,
       iva: Number(iva) || 0,
       igtf: Number(igtf) || 0,
@@ -75,7 +75,7 @@ export default function Configuracion() {
           <input placeholder="Teléfono de la empresa" value={telefono} onChange={(e) => setTelefono(e.target.value)} />
           <input placeholder="Dirección fiscal de la empresa" value={direccion} onChange={(e) => setDireccion(e.target.value)} style={{flexBasis: '100%'}} />
         </div>
-        <p className="nota">Estos datos se usan internamente y solo se imprimen si activas el encabezado abajo (para hojas en blanco).</p>
+        <p className="nota">Estos datos se imprimen como encabezado en pedidos, notas de entrega, cotizaciones y notas de crédito.</p>
       </section>
 
       <section className="tarjeta">
@@ -87,16 +87,17 @@ export default function Configuracion() {
               <option value="media">Media carta (5.5 × 8.5 in) — forma libre</option>
             </select>
           </label>
-          <label className="nota">Encabezado de empresa al imprimir
-            <select value={encabezado} onChange={(e) => setEncabezado(e.target.value)}>
-              <option value="no">Forma preimpresa (SIN encabezado de empresa)</option>
-              <option value="si">Hoja en blanco (INCLUIR encabezado de empresa)</option>
+          <label className="nota">La FACTURA se imprime en forma preimpresa
+            <select value={preimpresa} onChange={(e) => setPreimpresa(e.target.value)}>
+              <option value="si">Sí: la factura sale SIN encabezado (la forma ya lo trae)</option>
+              <option value="no">No: imprimir la factura CON encabezado (hoja en blanco)</option>
             </select>
           </label>
         </div>
         <p className="nota">
-          Con "Forma preimpresa", los documentos salen sin el bloque de nombre/RIF/dirección/teléfono de la empresa
-          (tu forma ya lo trae impreso) y aprovechan mejor el espacio. Solo queda el recuadro con el tipo de documento, número y fecha.
+          El encabezado se omite <b>únicamente en la factura</b>, porque tu forma media carta ya trae impreso el nombre,
+          RIF, dirección y teléfono de la empresa. Los demás documentos (pedido, nota de entrega, cotización y nota de
+          crédito) siempre imprimen el encabezado completo, porque salen en hoja blanca.
         </p>
       </section>
 

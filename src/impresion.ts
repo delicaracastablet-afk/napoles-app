@@ -29,7 +29,8 @@ export function imprimirDocumento(d: DatosDocumento) {
   const pm = String(store.getValue('pagoMovil') ?? '').trim();
   const msgPie = String(store.getValue('mensajePie') ?? '').trim();
   const media = String(store.getValue('papel') ?? 'carta') === 'media';
-  const conEncabezado = String(store.getValue('encabezadoEmpresa') ?? 'no') === 'si';
+  const facturaPreimpresa = String(store.getValue('facturaPreimpresa') ?? 'si') === 'si';
+  const conEncabezado = !(d.titulo === 'FACTURA' && facturaPreimpresa);
 
   const filas = d.items
     .map(
