@@ -143,7 +143,7 @@ export default function Devoluciones() {
                         min="0"
                         max={it.cantidad}
                         value={cants[String(n)] ?? 0}
-                        onChange={(e) => setCants({...cants, [String(n)]]: Math.max(0, Math.min(Number(e.target.value) || 0, it.cantidad))})}
+                        onChange={(e) => setCants({...cants, [String(n)]: Math.max(0, Math.min(Number(e.target.value) || 0, it.cantidad))})}
                         style={{maxWidth: 110}}
                       />
                     </td>
