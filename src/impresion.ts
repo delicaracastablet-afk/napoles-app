@@ -120,7 +120,7 @@ function imprimirHTML(titulo: string, cuerpo: string, media: boolean) {
   if (!doc) return;
   doc.open();
   doc.write(`<!doctype html><html><head><meta charset="utf-8"><title>${esc(titulo)}</title><style>
-    @page {${media ? 'size: 5.5in 8.5in; margin: 7mm;' : 'size: letter; margin: 12mm;'}}
+    @page {${media ? 'size: 5.5in 8.5in; margin: 6mm;' : 'size: letter; margin: 12mm;'}}
     * {box-sizing: border-box;}
     body {font-family: Arial, Helvetica, sans-serif; font-size: 12px; color: #000; margin: 0; padding: 8px;}
     .cab {display: flex; justify-content: space-between; gap: 16px; margin-bottom: 10px;}
@@ -145,22 +145,24 @@ function imprimirHTML(titulo: string, cuerpo: string, media: boolean) {
     .firma span {display: block; border-top: 1px solid #000; margin-bottom: 4px;}
     .msg {text-align: center; font-weight: bold; font-size: 12px; margin-top: 12px;}
     .ley {margin-top: 12px; font-size: 10px; color: #333; border-top: 1px solid #999; padding-top: 6px;}
-    body.media {font-size: 9.5px; padding: 2px;}
-    body.media .cab {gap: 6px; margin-bottom: 5px;}
-    body.media .emisor .nom {font-size: 12px; margin-bottom: 2px;}
-    body.media .docbox {min-width: 130px; padding: 4px 8px; border-width: 1.5px;}
-    body.media .docbox .tit {font-size: 11px; margin-bottom: 2px;}
-    body.media .cliente {padding: 4px 6px; margin-bottom: 5px; line-height: 1.35;}
-    body.media .items th, body.media .items td {padding: 2px 3px;}
-    body.media .tot {width: 100%; margin-top: 5px;}
-    body.media .tot td, body.media .tot th {padding: 2px 4px;}
-    body.media .tot .gran td {font-size: 10px;}
-    body.media .pago {padding: 4px 6px; margin-top: 5px;}
-    body.media .pago pre {font-size: 8.5px; line-height: 1.35;}
-    body.media .firma {gap: 12px; margin-top: 34px;}
-    body.media .firma div {font-size: 8.5px;}
-    body.media .msg {font-size: 9.5px; margin-top: 6px;}
-    body.media .ley {font-size: 7.5px; margin-top: 6px; padding-top: 3px;}
+    body.media {font-size: 9px; padding: 0;}
+    body.media .cab {gap: 5px; margin-bottom: 4px;}
+    body.media .emisor {line-height: 1.25;}
+    body.media .emisor .nom {font-size: 11.5px; margin-bottom: 1px;}
+    body.media .docbox {min-width: 120px; padding: 3px 6px; border-width: 1.5px;}
+    body.media .docbox .tit {font-size: 10.5px; margin-bottom: 1px; letter-spacing: 0.5px;}
+    body.media .cliente {padding: 3px 5px; margin-bottom: 4px; line-height: 1.3;}
+    body.media .items th, body.media .items td {padding: 1.5px 3px;}
+    body.media .tot {width: 100%; margin-top: 4px; page-break-inside: avoid;}
+    body.media .tot td, body.media .tot th {padding: 1.5px 4px;}
+    body.media .tot .gran td {font-size: 9.5px;}
+    body.media .pago {padding: 3px 5px; margin-top: 4px; page-break-inside: avoid;}
+    body.media .pago .ptit {margin-bottom: 2px; font-size: 9px;}
+    body.media .pago pre {font-size: 8px; line-height: 1.3;}
+    body.media .firma {gap: 10px; margin-top: 26px;}
+    body.media .firma div {font-size: 8px;}
+    body.media .msg {font-size: 9px; margin-top: 4px;}
+    body.media .ley {font-size: 7px; margin-top: 4px; padding-top: 2px; page-break-inside: avoid;}
   </style></head><body class="${media ? 'media' : ''}">${cuerpo}</body></html>`);
   doc.close();
   const win = iframe.contentWindow;
