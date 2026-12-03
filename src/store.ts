@@ -41,6 +41,11 @@ export const store = createMergeableStore()
       descripcion: {type: 'string', default: ''},
       creado: {type: 'number', default: 0},
     },
+    series: {
+      prefijo: {type: 'string'},
+      nombre: {type: 'string'},
+      ultimo: {type: 'number', default: 0},
+    },
     pedidos: {
       numero: {type: 'string'},
       fecha: {type: 'string'},
@@ -191,9 +196,11 @@ export const money = (n: number) =>
   new Intl.NumberFormat('es-VE', {minimumFractionDigits: 2, maximumFractionDigits: 2}).format(n);
 export const hoy = () => new Date().toISOString().slice(0, 10);
 export const numeroDoc = (prefijo: string) => prefijo + '-' + Date.now().toString().slice(-8);
-export const siguienteNumero = (clave: string, prefijo: string) => {
-  const n = Number(store.getValue(clave) ?? 0) + 1;
-  store.setValue(clave, n);
+
+export const siguienteNumero = (_clave: string, prefijo: string) => {
+  const actual = Number(store.getCell('series', prefijo, 'ultimo') ?? 0);
+  const n = actual + 1;
+  store.setCell('series', prefijo, 'ultimo', n);
   return prefijo + '-' + String(n).padStart(6, '0');
 };
 
@@ -207,6 +214,15 @@ const CUENTAS_BASE = [
   ['2103', 'Proveedores por Pagar', 'Pasivo'],
   ['4101', 'Ventas', 'Ingreso'],
   ['6101', 'IGTF Soportado (Gasto)', 'Gasto'],
+];
+
+const SERIES_BASE: [string, string, string][] = [
+  ['F', 'Facturas', 'seqFactura'],
+  ['P', 'Pedidos', 'seqPedido'],
+  ['NE', 'Notas de entrega', 'seqNota'],
+  ['C', 'Cotizaciones', 'seqCotizacion'],
+  ['D', 'Devoluciones', 'seqDevolucion'],
+  ['A', 'Asientos', 'seqAsiento'],
 ];
 
 let promesaInicio: Promise<void> | null = null;
@@ -245,6 +261,15 @@ export function iniciarApp(avisaEstado: (e: EstadoNube) => void): Promise<void> 
       for (const [codigo, nombre, tipo] of CUENTAS_BASE) {
         if (!store.hasRow('cuentas', codigo)) {
           store.setRow('cuentas', codigo, {codigo, nombre, tipo});
+        }
+      }
+      for (const [prefijo, nombre, claveValor] of SERIES_BASE) {
+        if (!store.hasRow('series', prefijo)) {
+          store.setRow('series', prefijo, {
+            prefijo,
+            nombre,
+            ultimo: Number(store.getValue(claveValor) ?? 0),
+          });
         }
       }
       if (!store.hasValue('empresa')) {

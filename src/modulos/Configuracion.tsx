@@ -13,13 +13,13 @@ const estiloArea: React.CSSProperties = {
   marginTop: 4,
 };
 
-const SEQ_INFO: {clave: string; prefijo: string; etiqueta: string}[] = [
-  {clave: 'seqFactura', prefijo: 'F', etiqueta: 'Facturas'},
-  {clave: 'seqPedido', prefijo: 'P', etiqueta: 'Pedidos'},
-  {clave: 'seqNota', prefijo: 'NE', etiqueta: 'Notas de entrega'},
-  {clave: 'seqCotizacion', prefijo: 'C', etiqueta: 'Cotizaciones'},
-  {clave: 'seqDevolucion', prefijo: 'D', etiqueta: 'Devoluciones'},
-  {clave: 'seqAsiento', prefijo: 'A', etiqueta: 'Asientos'},
+const SEQ_INFO: {prefijo: string; etiqueta: string}[] = [
+  {prefijo: 'F', etiqueta: 'Facturas'},
+  {prefijo: 'P', etiqueta: 'Pedidos'},
+  {prefijo: 'NE', etiqueta: 'Notas de entrega'},
+  {prefijo: 'C', etiqueta: 'Cotizaciones'},
+  {prefijo: 'D', etiqueta: 'Devoluciones'},
+  {prefijo: 'A', etiqueta: 'Asientos'},
 ];
 
 export default function Configuracion() {
@@ -38,7 +38,7 @@ export default function Configuracion() {
   const [mensaje, setMensaje] = useState('');
   const [seqs, setSeqs] = useState<Record<string, number>>(() => {
     const o: Record<string, number> = {};
-    for (const s of SEQ_INFO) o[s.clave] = Number(store.getValue(s.clave) ?? 0);
+    for (const s of SEQ_INFO) o[s.prefijo] = Number(store.getCell('series', s.prefijo, 'ultimo') ?? 0);
     return o;
   });
 
@@ -61,11 +61,14 @@ export default function Configuracion() {
   };
 
   const guardarSeqs = () => {
-    const vals: Record<string, number> = {};
-    for (const s of SEQ_INFO) vals[s.clave] = Math.max(0, Math.floor(seqs[s.clave] || 0));
-    store.setValues(vals);
-    setSeqs(vals);
-    setMensaje('✅ Numeración actualizada y sincronizada en todos los dispositivos.');
+    const nuevos: Record<string, number> = {};
+    for (const s of SEQ_INFO) {
+      const v = Math.max(0, Math.floor(seqs[s.prefijo] || 0));
+      store.setCell('series', s.prefijo, 'ultimo', v);
+      nuevos[s.prefijo] = v;
+    }
+    setSeqs(nuevos);
+    setMensaje('✅ Numeración fiscal guardada y sincronizada en todos los dispositivos.');
   };
 
   const actualizarBCV = async () => {
@@ -101,23 +104,23 @@ export default function Configuracion() {
       </section>
 
       <section className="tarjeta">
-        <h2>🔢 Numeración de documentos (series fiscales)</h2>
+        <h2>🔢 Numeración fiscal (series consecutivas)</h2>
         <p className="nota">
           Cada contador guarda el <b>último número usado</b>; el próximo documento será ese número + 1.
-          Para inicializar tu serie fiscal, escribe el número de tu último documento impreso:
-          por ejemplo, si tu última factura física es la 50, escribe <b>50</b> en Facturas y la próxima será <b>F-000051</b>.
+          Para inicializar tu serie: si tu última factura impresa es la 50, escribe <b>50</b> en Facturas y la próxima será <b>F-000051</b>.
+          Estos contadores se guardan como datos normales (igual que clientes o productos), así que ya no se borran al refrescar.
         </p>
         <div className="formulario" style={{alignItems: 'flex-start'}}>
           {SEQ_INFO.map((s) => (
-            <label key={s.clave} className="nota" style={{flex: 1, minWidth: 150}}>
+            <label key={s.prefijo} className="nota" style={{flex: 1, minWidth: 150}}>
               {s.etiqueta}
               <input
                 type="number" min="0" step="1"
-                value={seqs[s.clave]}
-                onChange={(e) => setSeqs({...seqs, [s.clave]: Number(e.target.value) || 0})}
+                value={seqs[s.prefijo]}
+                onChange={(e) => setSeqs({...seqs, [s.prefijo]: Number(e.target.value) || 0})}
               />
               <span className="nota">
-                próximo: {s.prefijo}-{String(Math.floor(seqs[s.clave] || 0) + 1).padStart(6, '0')}
+                próximo: {s.prefijo}-{String(Math.floor(seqs[s.prefijo] || 0) + 1).padStart(6, '0')}
               </span>
             </label>
           ))}
@@ -126,9 +129,8 @@ export default function Configuracion() {
           <button className="exito" onClick={guardarSeqs}>💾 Guardar numeración</button>
         </div>
         <p className="nota">
-          ⚠️ Modifica estos contadores solo para <b>inicializar la serie</b> o corregir saltos: la numeración fiscal
-          debe ser estrictamente consecutiva (Providencia Administrativa SNAT/2011/0071).
-          Los documentos ya emitidos conservan su número original.
+          ⚠️ Modifícalos solo para inicializar la serie o corregir saltos: la numeración fiscal debe ser estrictamente
+          consecutiva (Providencia Administrativa SNAT/2011/0071). Los documentos ya emitidos conservan su número.
         </p>
       </section>
 
