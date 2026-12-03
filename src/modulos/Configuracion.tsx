@@ -13,6 +13,15 @@ const estiloArea: React.CSSProperties = {
   marginTop: 4,
 };
 
+const SEQ_INFO: {clave: string; prefijo: string; etiqueta: string}[] = [
+  {clave: 'seqFactura', prefijo: 'F', etiqueta: 'Facturas'},
+  {clave: 'seqPedido', prefijo: 'P', etiqueta: 'Pedidos'},
+  {clave: 'seqNota', prefijo: 'NE', etiqueta: 'Notas de entrega'},
+  {clave: 'seqCotizacion', prefijo: 'C', etiqueta: 'Cotizaciones'},
+  {clave: 'seqDevolucion', prefijo: 'D', etiqueta: 'Devoluciones'},
+  {clave: 'seqAsiento', prefijo: 'A', etiqueta: 'Asientos'},
+];
+
 export default function Configuracion() {
   const [empresa, setEmpresa] = useState(String(store.getValue('empresa') ?? ''));
   const [rif, setRif] = useState(String(store.getValue('rifEmpresa') ?? ''));
@@ -27,6 +36,11 @@ export default function Configuracion() {
   const [iva, setIva] = useState(String(store.getValue('iva') ?? 16));
   const [igtf, setIgtf] = useState(String(store.getValue('igtf') ?? 3));
   const [mensaje, setMensaje] = useState('');
+  const [seqs, setSeqs] = useState<Record<string, number>>(() => {
+    const o: Record<string, number> = {};
+    for (const s of SEQ_INFO) o[s.clave] = Number(store.getValue(s.clave) ?? 0);
+    return o;
+  });
 
   const guardar = () => {
     store.setValues({
@@ -44,6 +58,14 @@ export default function Configuracion() {
       igtf: Number(igtf) || 0,
     });
     setMensaje('✅ Configuración guardada y sincronizada.');
+  };
+
+  const guardarSeqs = () => {
+    const vals: Record<string, number> = {};
+    for (const s of SEQ_INFO) vals[s.clave] = Math.max(0, Math.floor(seqs[s.clave] || 0));
+    store.setValues(vals);
+    setSeqs(vals);
+    setMensaje('✅ Numeración actualizada y sincronizada en todos los dispositivos.');
   };
 
   const actualizarBCV = async () => {
@@ -79,6 +101,38 @@ export default function Configuracion() {
       </section>
 
       <section className="tarjeta">
+        <h2>🔢 Numeración de documentos (series fiscales)</h2>
+        <p className="nota">
+          Cada contador guarda el <b>último número usado</b>; el próximo documento será ese número + 1.
+          Para inicializar tu serie fiscal, escribe el número de tu último documento impreso:
+          por ejemplo, si tu última factura física es la 50, escribe <b>50</b> en Facturas y la próxima será <b>F-000051</b>.
+        </p>
+        <div className="formulario" style={{alignItems: 'flex-start'}}>
+          {SEQ_INFO.map((s) => (
+            <label key={s.clave} className="nota" style={{flex: 1, minWidth: 150}}>
+              {s.etiqueta}
+              <input
+                type="number" min="0" step="1"
+                value={seqs[s.clave]}
+                onChange={(e) => setSeqs({...seqs, [s.clave]: Number(e.target.value) || 0})}
+              />
+              <span className="nota">
+                próximo: {s.prefijo}-{String(Math.floor(seqs[s.clave] || 0) + 1).padStart(6, '0')}
+              </span>
+            </label>
+          ))}
+        </div>
+        <div className="formulario">
+          <button className="exito" onClick={guardarSeqs}>💾 Guardar numeración</button>
+        </div>
+        <p className="nota">
+          ⚠️ Modifica estos contadores solo para <b>inicializar la serie</b> o corregir saltos: la numeración fiscal
+          debe ser estrictamente consecutiva (Providencia Administrativa SNAT/2011/0071).
+          Los documentos ya emitidos conservan su número original.
+        </p>
+      </section>
+
+      <section className="tarjeta">
         <h2>🖨️ Impresión</h2>
         <div className="formulario">
           <label className="nota">Tamaño de papel (forma libre)
@@ -96,8 +150,7 @@ export default function Configuracion() {
         </div>
         <p className="nota">
           El encabezado se omite <b>únicamente en la factura</b>, porque tu forma media carta ya trae impreso el nombre,
-          RIF, dirección y teléfono de la empresa. Los demás documentos (pedido, nota de entrega, cotización y nota de
-          crédito) siempre imprimen el encabezado completo, porque salen en hoja blanca.
+          RIF, dirección y teléfono de la empresa. Los demás documentos siempre imprimen el encabezado completo.
         </p>
       </section>
 
