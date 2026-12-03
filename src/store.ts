@@ -165,25 +165,25 @@ export const store = createMergeableStore()
     },
   })
   .setValuesSchema({
-    empresa: {type: 'string', default: 'Mi Empresa, C.A.'},
-    rifEmpresa: {type: 'string', default: 'J-00000000-0'},
-    direccionEmpresa: {type: 'string', default: ''},
-    telefonoEmpresa: {type: 'string', default: ''},
-    datosPago: {type: 'string', default: ''},
-    pagoTransferencia: {type: 'string', default: ''},
-    pagoMovil: {type: 'string', default: ''},
-    mensajePie: {type: 'string', default: 'Gracias por su compra.'},
-    papel: {type: 'string', default: 'carta'},
-    facturaPreimpresa: {type: 'string', default: 'si'},
-    tasaBCV: {type: 'number', default: 1},
-    iva: {type: 'number', default: 16},
-    igtf: {type: 'number', default: 3},
-    seqPedido: {type: 'number', default: 0},
-    seqCotizacion: {type: 'number', default: 0},
-    seqFactura: {type: 'number', default: 0},
-    seqNota: {type: 'number', default: 0},
-    seqDevolucion: {type: 'number', default: 0},
-    seqAsiento: {type: 'number', default: 0},
+    empresa: {type: 'string'},
+    rifEmpresa: {type: 'string'},
+    direccionEmpresa: {type: 'string'},
+    telefonoEmpresa: {type: 'string'},
+    datosPago: {type: 'string'},
+    pagoTransferencia: {type: 'string'},
+    pagoMovil: {type: 'string'},
+    mensajePie: {type: 'string'},
+    papel: {type: 'string'},
+    facturaPreimpresa: {type: 'string'},
+    tasaBCV: {type: 'number'},
+    iva: {type: 'number'},
+    igtf: {type: 'number'},
+    seqPedido: {type: 'number'},
+    seqCotizacion: {type: 'number'},
+    seqFactura: {type: 'number'},
+    seqNota: {type: 'number'},
+    seqDevolucion: {type: 'number'},
+    seqAsiento: {type: 'number'},
   });
 
 export const red = (n: number) => Math.round(n * 100) / 100;
@@ -217,11 +217,22 @@ export function iniciarApp(avisaEstado: (e: EstadoNube) => void): Promise<void> 
       await persister.startAutoLoad();
       await persister.startAutoSave();
 
-      for (const [codigo, nombre, tipo] of CUENTAS_BASE) {
-        if (!store.hasRow('cuentas', codigo)) {
-          store.setRow('cuentas', codigo, {codigo, nombre, tipo});
+      const url = import.meta.env.VITE_WS_URL as string | undefined;
+      if (url) {
+        avisaEstado('conectando');
+        const ws = new ReconnectingWebSocket(url, [], {connectionTimeout: 10000});
+        ws.addEventListener('open', () => avisaEstado('en-linea'));
+        ws.addEventListener('close', () => avisaEstado('sin-conexion'));
+        try {
+          const sync = await createWsSynchronizer(store, ws as unknown as WebSocket, 10);
+          await sync.startSync();
+        } catch {
+          avisaEstado('sin-conexion');
         }
+      } else {
+        avisaEstado('solo-local');
       }
+
       if (!store.hasRow('usuarios', 'admin')) {
         store.setRow('usuarios', 'admin', {
           usuario: 'admin',
@@ -231,28 +242,23 @@ export function iniciarApp(avisaEstado: (e: EstadoNube) => void): Promise<void> 
           creado: Date.now(),
         });
       }
-
-      const viejoPago = String(store.getValue('datosPago') ?? '').trim();
-      if (
-        viejoPago &&
-        !String(store.getValue('pagoTransferencia') ?? '').trim() &&
-        !String(store.getValue('pagoMovil') ?? '').trim()
-      ) {
-        store.setValue('pagoTransferencia', viejoPago);
-        store.setValue('datosPago', '');
+      for (const [codigo, nombre, tipo] of CUENTAS_BASE) {
+        if (!store.hasRow('cuentas', codigo)) {
+          store.setRow('cuentas', codigo, {codigo, nombre, tipo});
+        }
       }
-
-      const url = import.meta.env.VITE_WS_URL as string | undefined;
-      if (!url) {
-        avisaEstado('solo-local');
-        return;
+      if (!store.hasValue('empresa')) {
+        store.setValues({
+          empresa: 'Mi Empresa, C.A.',
+          rifEmpresa: 'J-00000000-0',
+          mensajePie: 'Gracias por su compra.',
+          papel: 'carta',
+          facturaPreimpresa: 'si',
+          tasaBCV: 1,
+          iva: 16,
+          igtf: 3,
+        });
       }
-      avisaEstado('conectando');
-      const ws = new ReconnectingWebSocket(url, [], {connectionTimeout: 10000});
-      ws.addEventListener('open', () => avisaEstado('en-linea'));
-      ws.addEventListener('close', () => avisaEstado('sin-conexion'));
-      const sync = await createWsSynchronizer(store, ws as unknown as WebSocket, 10);
-      await sync.startSync();
     })();
   }
   return promesaInicio;
