@@ -63,7 +63,7 @@ export default function Facturacion() {
       vendedorNombre: String(ped.vendedorNombre ?? ''),
       zonaNombre,
       items: String(ped.items),
-      base, iva, igtf, total, tasa, formaPago: forma, cobrado: 0, creado: Date.now(),
+      base, iva, igtf, total, tasa, formaPago: forma, cobrado: 0, estado: 'Activa', creado: Date.now(),
     });
 
     const items = JSON.parse(String(ped.items)) as ItemPedido[];
@@ -75,6 +75,45 @@ export default function Facturacion() {
     }
     store.setCell('pedidos', id, 'estado', 'Facturado');
     alert(`✅ Factura ${numero} emitida. Asiento contable generado e inventario actualizado.`);
+  };
+
+  const anular = (id: string) => {
+    const f = facturas[id];
+    if (!f || String(f.estado ?? 'Activa') === 'Anulada') return;
+    if (Number(f.cobrado ?? 0) > 0 || Number(f.devuelto ?? 0) > 0) {
+      alert('⚠️ No se puede anular: la factura tiene cobros o devoluciones registradas.\nUsa la pestaña Devoluciones para reversos parciales o totales.');
+      return;
+    }
+    if (
+      !confirm(
+        `¿ANULAR la factura ${f.numero} de ${f.clienteNombre}?\n\n• Se repone el inventario.\n• Se genera el asiento de reverso (Ventas e IVA al Debe).\n• El pedido vuelve a Pendiente para re-facturarlo.\n• El número NO se reutiliza (exigencia fiscal).`,
+      )
+    ) return;
+
+    const items = JSON.parse(String(f.items ?? '[]')) as ItemPedido[];
+    for (const it of items) {
+      if (store.hasRow('productos', it.productoId)) {
+        const actual = Number(store.getCell('productos', it.productoId, 'stock') ?? 0);
+        store.setCell('productos', it.productoId, 'stock', red(actual + it.cantidad));
+      }
+    }
+    const lineas: LineaAsiento[] = [
+      {cuenta: '4101', debe: Number(f.base), haber: 0},
+      {cuenta: '2101', debe: Number(f.iva), haber: 0},
+      {cuenta: String(f.formaPago).startsWith('Crédito') ? '1102' : '1101', debe: 0, haber: Number(f.total)},
+    ];
+    store.addRow('asientos', {
+      numero: siguienteNumero('seqAsiento', 'A'),
+      fecha: hoy(),
+      descripcion: `ANULACIÓN factura ${f.numero} — ${f.clienteNombre}`,
+      lineas: JSON.stringify(lineas),
+      origen: 'Automático',
+      creado: Date.now(),
+    });
+    const ped = Object.entries(pedidos).find(([, p]) => String(p.numero) === String(f.pedido));
+    if (ped) store.setCell('pedidos', ped[0], 'estado', 'Pendiente');
+    store.setCell('facturas', id, 'estado', 'Anulada');
+    alert(`✅ Factura ${f.numero} anulada. El consecutivo queda reservado y el pedido está disponible para re-facturar.`);
   };
 
   const imprimirFactura = (f: Record<string, unknown>) => {
@@ -89,6 +128,7 @@ export default function Facturacion() {
       clienteTelefono: String(f.clienteTelefono ?? ''),
       vendedor: String(f.vendedorNombre ?? ''),
       zona: String(f.zonaNombre ?? ''),
+      marcaAgua: String(f.estado ?? 'Activa') === 'Anulada' ? 'ANULADA' : undefined,
       items: JSON.parse(String(f.items ?? '[]')) as ItemPedido[],
       tasa: Number(f.tasa) || tasa,
       alicuota: ivaPct,
@@ -170,22 +210,36 @@ export default function Facturacion() {
           <tbody>
             {lista.map(([id, f]) => {
               const saldo = red(Number(f.total) - Number(f.cobrado ?? 0));
+              const estF = String(f.estado ?? 'Activa');
               return (
                 <tr key={id}>
-                  <td>{String(f.numero)}</td>
+                  <td>
+                    {String(f.numero)}
+                    {estF === 'Anulada' && <span className="badge anulado" style={{marginLeft: 6}}>ANULADA</span>}
+                  </td>
                   <td>{String(f.fecha)}</td>
                   <td>{String(f.clienteNombre)}</td>
                   <td className="num"><b>{money(Number(f.total))}</b></td>
                   <td className="num">{money(red(Number(f.total) * Number(f.tasa)))}</td>
-                  <td className="num">{String(f.formaPago).startsWith('Crédito') ? money(saldo) : '—'}</td>
+                  <td className="num">{String(f.formaPago).startsWith('Crédito') && estF !== 'Anulada' ? money(saldo) : '—'}</td>
                   <td>{String(f.formaPago)}</td>
-                  <td><button className="primario" style={{padding: '6px 10px'}} onClick={() => imprimirFactura(f)}>🖨️ Imprimir</button></td>
+                  <td style={{whiteSpace: 'nowrap'}}>
+                    <button className="primario" style={{padding: '6px 10px'}} onClick={() => imprimirFactura(f)}>🖨️ Imprimir</button>
+                    {estF !== 'Anulada' && (
+                      <button className="peligro" style={{padding: '6px 10px', marginLeft: 6}} onClick={() => anular(id)}>Anular</button>
+                    )}
+                  </td>
                 </tr>
               );
             })}
           </tbody>
         </table>
         {lista.length === 0 && <p className="vacio">Todavía no hay facturas.</p>}
+        <p className="nota">
+          Anular una factura: repone inventario, genera el asiento de reverso y devuelve el pedido a Pendiente.
+          El número anulado <b>no se reutiliza</b> (la serie fiscal debe conservar el hueco, como exige el SENIAT).
+          Si la factura ya tiene cobros o devoluciones, el sistema no deja anularla: usa <b>Devoluciones</b>.
+        </p>
       </section>
     </>
   );

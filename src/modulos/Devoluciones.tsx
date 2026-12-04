@@ -102,9 +102,9 @@ export default function Devoluciones() {
   const lista = Object.entries(devoluciones).sort(
     (a, b) => Number(b[1].creado ?? 0) - Number(a[1].creado ?? 0),
   );
-  const opcionesFactura = Object.entries(facturas).sort(
-    (a, b) => Number(b[1].creado ?? 0) - Number(a[1].creado ?? 0),
-  );
+  const opcionesFactura = Object.entries(facturas)
+    .filter(([, f]) => String(f.estado ?? 'Activa') !== 'Anulada')
+    .sort((a, b) => Number(b[1].creado ?? 0) - Number(a[1].creado ?? 0));
 
   return (
     <>

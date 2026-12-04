@@ -7,6 +7,7 @@ export type DatosDocumento = {
   clienteNombre: string; clienteRif: string; clienteDireccion: string; clienteTelefono: string;
   vendedor?: string; zona?: string;
   comentario?: string;
+  marcaAgua?: string;
   items: ItemPedido[]; tasa: number; alicuota: number;
   base: number; iva: number; igtf: number; total: number;
   condicion: string; leyenda: string; conPrecios: boolean; conFirma: boolean;
@@ -77,6 +78,10 @@ export function imprimirDocumento(d: DatosDocumento) {
 
   const mensaje = msgPie ? `<div class="msg">${esc(msgPie)}</div>` : '';
 
+  const marca = d.marcaAgua
+    ? `<div class="marca">${esc(d.marcaAgua)}</div>`
+    : '';
+
   const lineaVendedor = d.vendedor || d.zona
     ? `<div><b>VENDEDOR:</b> ${esc(d.vendedor || '—')} &nbsp;&nbsp; <b>ZONA:</b> ${esc(d.zona || '—')}</div>`
     : '';
@@ -91,6 +96,7 @@ export function imprimirDocumento(d: DatosDocumento) {
     : '';
 
   const cuerpo = `
+    ${marca}
     <div class="cab${conEncabezado ? '' : ' cabsolo'}">
       ${emisor}
       <div class="docbox">
@@ -133,7 +139,8 @@ function imprimirHTML(titulo: string, cuerpo: string, media: boolean) {
   doc.write(`<!doctype html><html><head><meta charset="utf-8"><title>${esc(titulo)}</title><style>
     @page {${media ? 'size: 5.5in 8.5in; margin: 6mm;' : 'size: letter; margin: 12mm;'}}
     * {box-sizing: border-box;}
-    body {font-family: Arial, Helvetica, sans-serif; font-size: 12px; color: #000; margin: 0; padding: 8px;}
+    body {font-family: Arial, Helvetica, sans-serif; font-size: 12px; color: #000; margin: 0; padding: 8px; position: relative;}
+    .marca {position: absolute; top: 36%; left: 50%; transform: translate(-50%, -50%) rotate(-22deg); font-size: 54px; font-weight: bold; color: rgba(180, 0, 0, 0.30); border: 5px solid rgba(180, 0, 0, 0.30); border-radius: 10px; padding: 8px 34px; letter-spacing: 6px; pointer-events: none; z-index: 10;}
     .cab {display: flex; justify-content: space-between; gap: 16px; margin-bottom: 10px;}
     .cab.cabsolo {justify-content: flex-end;}
     .emisor {flex: 1;}
@@ -161,6 +168,7 @@ function imprimirHTML(titulo: string, cuerpo: string, media: boolean) {
     .msg {text-align: center; font-weight: bold; font-size: 12px; margin-top: 12px;}
     .ley {margin-top: 12px; font-size: 10px; color: #333; border-top: 1px solid #999; padding-top: 6px;}
     body.media {font-size: 9px; padding: 0;}
+    body.media .marca {font-size: 34px; padding: 5px 20px; letter-spacing: 4px; border-width: 3px;}
     body.media .cab {gap: 5px; margin-bottom: 4px;}
     body.media .emisor {line-height: 1.25;}
     body.media .emisor .nom {font-size: 11.5px; margin-bottom: 1px;}

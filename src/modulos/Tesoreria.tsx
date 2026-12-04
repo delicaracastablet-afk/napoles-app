@@ -41,7 +41,7 @@ export default function Tesoreria() {
   };
 
   const porCobrar = Object.entries(facturas)
-    .filter(([, f]) => String(f.formaPago).startsWith('Crédito'))
+    .filter(([, f]) => String(f.formaPago).startsWith('Crédito') && String(f.estado ?? 'Activa') !== 'Anulada')
     .map(([id, f]) => ({id, f, saldo: red(Number(f.total) - Number(f.cobrado ?? 0))}));
   const porPagar = Object.entries(compras)
     .filter(([, c]) => String(c.formaPago) === 'Crédito')
@@ -162,7 +162,9 @@ export default function Tesoreria() {
                 </select>
                 <button className="exito" onClick={() => registrarCobro(id, saldo)}>Confirmar cobro</button>
                 <button className="peligro" onClick={() => setCobroDe('')}>Cancelar</button>
-                {metodoCobro === 'Divisas (IGTF)' && <span className="nota">+ IGTF {igtfPct}% = ${money(red((Number(montoCobro) || 0) * igtfPct / 100))}</span>}
+                {metodoCobro === 'Divisas (IGTF)' && (
+                  <span className="nota">+ IGTF {igtfPct}% = ${money(red((Number(montoCobro) || 0) * igtfPct / 100))}</span>
+                )}
               </div>
             )}
           </div>

@@ -95,6 +95,7 @@ export const store = createMergeableStore()
       formaPago: {type: 'string', default: ''},
       cobrado: {type: 'number', default: 0},
       devuelto: {type: 'number', default: 0},
+      estado: {type: 'string', default: 'Activa'},
       creado: {type: 'number', default: 0},
     },
     devoluciones: {
@@ -233,6 +234,14 @@ export function iniciarApp(avisaEstado: (e: EstadoNube) => void): Promise<void> 
       await persister.startAutoLoad();
       await persister.startAutoSave();
 
+      const guardarAhora = () => {
+        persister.save().catch(() => {});
+      };
+      window.addEventListener('beforeunload', guardarAhora);
+      document.addEventListener('visibilitychange', () => {
+        if (document.visibilityState === 'hidden') guardarAhora();
+      });
+
       const url = import.meta.env.VITE_WS_URL as string | undefined;
       if (url) {
         avisaEstado('conectando');
@@ -284,6 +293,7 @@ export function iniciarApp(avisaEstado: (e: EstadoNube) => void): Promise<void> 
           igtf: 3,
         });
       }
+      guardarAhora();
     })();
   }
   return promesaInicio;
