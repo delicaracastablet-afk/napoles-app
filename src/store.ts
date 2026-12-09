@@ -59,6 +59,14 @@ export const store = createMergeableStore()
       vendedorNombre: {type: 'string', default: ''},
       zonaId: {type: 'string', default: ''},
       cobradoNota: {type: 'number', default: 0},
+      rutaNumero: {type: 'string', default: ''},
+      creado: {type: 'number', default: 0},
+    },
+    rutas: {
+      numero: {type: 'string'},
+      fecha: {type: 'string'},
+      resumen: {type: 'string', default: ''},
+      contenido: {type: 'string', default: ''},
       creado: {type: 'number', default: 0},
     },
     cotizaciones: {
@@ -190,6 +198,7 @@ export const store = createMergeableStore()
     seqNota: {type: 'number'},
     seqDevolucion: {type: 'number'},
     seqAsiento: {type: 'number'},
+    seqRuta: {type: 'number'},
   });
 
 export const red = (n: number) => Math.round(n * 100) / 100;
@@ -224,6 +233,7 @@ const SERIES_BASE: [string, string, string][] = [
   ['C', 'Cotizaciones', 'seqCotizacion'],
   ['D', 'Devoluciones', 'seqDevolucion'],
   ['A', 'Asientos', 'seqAsiento'],
+  ['R', 'Rutas de despacho', 'seqRuta'],
 ];
 
 let promesaInicio: Promise<void> | null = null;

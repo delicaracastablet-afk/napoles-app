@@ -1,5 +1,6 @@
 import {useState} from 'react';
-import {store, money} from '../store';
+import type {Content} from 'tinybase';
+import {store, money, hoy} from '../store';
 
 const estiloArea: React.CSSProperties = {
   width: '100%',
@@ -20,6 +21,7 @@ const SEQ_INFO: {prefijo: string; etiqueta: string}[] = [
   {prefijo: 'C', etiqueta: 'Cotizaciones'},
   {prefijo: 'D', etiqueta: 'Devoluciones'},
   {prefijo: 'A', etiqueta: 'Asientos'},
+  {prefijo: 'R', etiqueta: 'Rutas de despacho'},
 ];
 
 export default function Configuracion() {
@@ -71,6 +73,48 @@ export default function Configuracion() {
     setMensaje('✅ Numeración fiscal guardada y sincronizada en todos los dispositivos.');
   };
 
+  const exportarRespaldo = () => {
+    const datos = {
+      app: 'Nápoles',
+      version: 1,
+      fecha: new Date().toISOString(),
+      empresa: String(store.getValue('empresa') ?? ''),
+      tablas: store.getTables(),
+      valores: store.getValues(),
+    };
+    const blob = new Blob([JSON.stringify(datos, null, 2)], {type: 'application/json'});
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `napoles-respaldo-${hoy()}.json`;
+    a.click();
+    URL.revokeObjectURL(url);
+    setMensaje('✅ Respaldo descargado. Guárdalo en un lugar seguro (Drive, correo, USB).');
+  };
+
+  const importarRespaldo = (file: File) => {
+    const reader = new FileReader();
+    reader.onload = () => {
+      try {
+        const datos = JSON.parse(String(reader.result));
+        if (!datos || typeof datos !== 'object' || !datos.tablas || !datos.valores) {
+          throw new Error('formato');
+        }
+        if (
+          !confirm(
+            '⚠️ RESTAURAR RESPALDO\n\nEsto reemplazará TODOS los datos actuales (de este dispositivo y de la nube) por los del archivo de respaldo.\n\n¿Deseas continuar?',
+          )
+        ) return;
+        store.setContent([datos.tablas, datos.valores] as unknown as Content);
+        setMensaje('✅ Respaldo restaurado. Se sincronizará con los demás dispositivos.');
+        alert('✅ Respaldo restaurado correctamente.');
+      } catch {
+        alert('⚠️ El archivo no es un respaldo válido de Nápoles.');
+      }
+    };
+    reader.readAsText(file);
+  };
+
   const actualizarBCV = async () => {
     setMensaje('Consultando la tasa oficial…');
     try {
@@ -100,7 +144,32 @@ export default function Configuracion() {
           <input placeholder="Teléfono de la empresa" value={telefono} onChange={(e) => setTelefono(e.target.value)} />
           <input placeholder="Dirección fiscal de la empresa" value={direccion} onChange={(e) => setDireccion(e.target.value)} style={{flexBasis: '100%'}} />
         </div>
-        <p className="nota">Estos datos se imprimen como encabezado en pedidos, notas de entrega, cotizaciones y notas de crédito.</p>
+        <p className="nota">Estos datos se imprimen como encabezado en pedidos, notas de entrega, cotizaciones, notas de crédito y rutas.</p>
+      </section>
+
+      <section className="tarjeta">
+        <h2>💾 Respaldo y restauración</h2>
+        <div className="formulario">
+          <button className="primario" onClick={exportarRespaldo}>⬇️ Descargar respaldo completo</button>
+          <label className="nota" style={{flex: 1, minWidth: 220, cursor: 'pointer'}}>⬆️ Restaurar desde archivo
+            <input
+              type="file"
+              accept=".json,application/json"
+              onChange={(e) => {
+                const f = e.target.files?.[0];
+                if (f) importarRespaldo(f);
+                e.target.value = '';
+              }}
+              style={{...estiloArea, cursor: 'pointer'}}
+            />
+          </label>
+        </div>
+        <p className="nota">
+          El respaldo incluye TODO: clientes, proveedores, productos, zonas, usuarios, pedidos, rutas, cotizaciones,
+          facturas, devoluciones, cobros, pagos, compras, asientos, contadores fiscales y configuración.
+          <br />
+          📅 Recomendado: descarga un respaldo al cierre de cada mes y antes de hacer cambios grandes.
+        </p>
       </section>
 
       <section className="tarjeta">
@@ -108,7 +177,6 @@ export default function Configuracion() {
         <p className="nota">
           Cada contador guarda el <b>último número usado</b>; el próximo documento será ese número + 1.
           Para inicializar tu serie: si tu última factura impresa es la 50, escribe <b>50</b> en Facturas y la próxima será <b>F-000051</b>.
-          Estos contadores se guardan como datos normales (igual que clientes o productos), así que ya no se borran al refrescar.
         </p>
         <div className="formulario" style={{alignItems: 'flex-start'}}>
           {SEQ_INFO.map((s) => (
@@ -152,7 +220,7 @@ export default function Configuracion() {
         </div>
         <p className="nota">
           El encabezado se omite <b>únicamente en la factura</b>, porque tu forma media carta ya trae impreso el nombre,
-          RIF, dirección y teléfono de la empresa. Los demás documentos siempre imprimen el encabezado completo.
+          RIF, dirección y teléfono de la empresa. Los demás documentos (incluida la ruta de despacho) siempre imprimen el encabezado completo.
         </p>
       </section>
 

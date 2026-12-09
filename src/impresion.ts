@@ -15,6 +15,13 @@ export type DatosDocumento = {
   soloUSD?: boolean;
 };
 
+export type RutaParada = {
+  numero: string; fecha: string; cliente: string; direccion: string; telefono: string; zona: string;
+  items: ItemPedido[]; total: number; cajas: number;
+};
+export type RutaGrupo = {vendedor: string; zona: string; paradas: RutaParada[]; total: number; cajas: number};
+export type DatosRuta = {numero: string; fecha: string; grupos: RutaGrupo[]; total: number; cajas: number};
+
 export const datosEmpresa = () => ({
   empresa: String(store.getValue('empresa') ?? ''),
   rifEmpresa: String(store.getValue('rifEmpresa') ?? ''),
@@ -129,6 +136,59 @@ export function imprimirDocumento(d: DatosDocumento) {
   imprimirHTML(d.titulo + ' ' + d.numero, cuerpo, media);
 }
 
+export function imprimirRuta(d: DatosRuta) {
+  const media = String(store.getValue('papel') ?? 'carta') === 'media';
+  const tasa = Number(store.getValue('tasaBCV') ?? 1);
+  const e = datosEmpresa();
+
+  const gruposHtml = d.grupos
+    .map(
+      (g) => `
+      <div class="rutatit">VENDEDOR: ${esc(g.vendedor)}${g.zona ? ' · ZONA: ' + esc(g.zona) : ''}</div>
+      <table class="items">
+        <thead><tr><th>Pedido</th><th>Cliente / Dirección / Teléfono</th><th>Detalle de mercancía</th><th>Cajas</th><th>Total $</th></tr></thead>
+        <tbody>
+          ${g.paradas
+            .map(
+              (p) => `<tr>
+                <td class="c"><b>${esc(p.numero)}</b><br>${esc(p.fecha)}</td>
+                <td><b>${esc(p.cliente)}</b><br>${esc(p.direccion || 'Sin dirección')}<br>Tel: ${esc(p.telefono || '—')}</td>
+                <td>${p.items.map((i) => `${i.cantidad} × ${esc(i.nombre)}`).join('<br>')}</td>
+                <td class="c"><b>${p.cajas}</b></td>
+                <td class="r"><b>${money(p.total)}</b></td>
+              </tr>`,
+            )
+            .join('')}
+          <tr class="gran"><td colspan="3">Subtotal vendedor</td><td class="c">${g.cajas}</td><td class="r">${money(g.total)}</td></tr>
+        </tbody>
+      </table>`,
+    )
+    .join('');
+
+  const cuerpo = `
+    <div class="cab">
+      <div class="emisor">
+        <div class="nom">${esc(e.empresa)}</div>
+        <div><b>RIF:</b> ${esc(e.rifEmpresa)}</div>
+        <div>${esc(e.direccionEmpresa)}</div>
+        <div>${e.telefonoEmpresa ? 'Tel: ' + esc(e.telefonoEmpresa) : ''}</div>
+      </div>
+      <div class="docbox">
+        <div class="tit">RUTA DE DESPACHO</div>
+        <div><b>Nº:</b> ${esc(d.numero)}</div>
+        <div><b>Fecha:</b> ${esc(d.fecha)}</div>
+      </div>
+    </div>
+    ${gruposHtml}
+    <table class="tot">
+      <tr class="gran"><td>TOTAL RUTA</td><td>Cajas: ${d.cajas}</td><td class="r">$ ${money(d.total)}</td></tr>
+      <tr><td colspan="2">Equivalente en Bs (tasa ${money(tasa)})</td><td class="r">${money(red(d.total * tasa))}</td></tr>
+    </table>
+    <div class="ley">Documento interno de despacho y control de mercancía en tránsito. No es un documento fiscal.</div>`;
+
+  imprimirHTML('RUTA DE DESPACHO ' + d.numero, cuerpo, media);
+}
+
 function imprimirHTML(titulo: string, cuerpo: string, media: boolean) {
   const iframe = document.createElement('iframe');
   iframe.style.cssText = 'position:fixed;right:0;bottom:0;width:0;height:0;border:0;';
@@ -151,8 +211,10 @@ function imprimirHTML(titulo: string, cuerpo: string, media: boolean) {
     table {width: 100%; border-collapse: collapse;}
     .items th, .items td {border: 1px solid #000; padding: 5px 6px;}
     .items th {background: #e8e8e8; text-align: left;}
+    .items tr.gran td {background: #e8e8e8; font-weight: bold;}
     .c {text-align: center;} .r {text-align: right;}
-    .tot {width: 360px; margin-left: auto; margin-top: 8px;}
+    .rutatit {font-weight: bold; margin: 10px 0 4px; font-size: 13px; background: #e8e8e8; border: 1px solid #000; border-radius: 4px; padding: 4px 8px;}
+    .tot {width: 420px; margin-left: auto; margin-top: 8px;}
     .tot td, .tot th {border: 1px solid #000; padding: 4px 6px;}
     .tot th {background: #e8e8e8; text-align: left;}
     .tot .gran td {font-weight: bold; font-size: 13px; background: #e8e8e8;}
@@ -176,6 +238,7 @@ function imprimirHTML(titulo: string, cuerpo: string, media: boolean) {
     body.media .docbox .tit {font-size: 10.5px; margin-bottom: 1px; letter-spacing: 0.5px;}
     body.media .cliente {padding: 3px 5px; margin-bottom: 4px; line-height: 1.3;}
     body.media .items th, body.media .items td {padding: 1.5px 3px;}
+    body.media .rutatit {font-size: 10px; margin: 6px 0 3px; padding: 2px 5px;}
     body.media .tot {width: 100%; margin-top: 4px; page-break-inside: avoid;}
     body.media .tot td, body.media .tot th {padding: 1.5px 4px;}
     body.media .tot .gran td {font-size: 9.5px;}
