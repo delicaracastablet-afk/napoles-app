@@ -34,6 +34,7 @@ export default function Configuracion() {
   const [mensajePie, setMensajePie] = useState(String(store.getValue('mensajePie') ?? 'Gracias por su compra.'));
   const [papel, setPapel] = useState(String(store.getValue('papel') ?? 'carta'));
   const [preimpresa, setPreimpresa] = useState(String(store.getValue('facturaPreimpresa') ?? 'si'));
+  const [pagoEnFactura, setPagoEnFactura] = useState(String(store.getValue('pagoEnFactura') ?? 'no'));
   const [tasa, setTasa] = useState(String(store.getValue('tasaBCV') ?? 1));
   const [iva, setIva] = useState(String(store.getValue('iva') ?? 16));
   const [igtf, setIgtf] = useState(String(store.getValue('igtf') ?? 3));
@@ -55,6 +56,7 @@ export default function Configuracion() {
       mensajePie,
       papel,
       facturaPreimpresa: preimpresa,
+      pagoEnFactura,
       tasaBCV: Number(tasa) || 1,
       iva: Number(iva) || 0,
       igtf: Number(igtf) || 0,
@@ -217,10 +219,17 @@ export default function Configuracion() {
               <option value="no">No: imprimir la factura CON encabezado (hoja en blanco)</option>
             </select>
           </label>
+          <label className="nota">Datos de pago en la FACTURA
+            <select value={pagoEnFactura} onChange={(e) => setPagoEnFactura(e.target.value)}>
+              <option value="no">NO imprimir en factura (solo en notas de entrega)</option>
+              <option value="si">SÍ imprimir también en la factura</option>
+            </select>
+          </label>
         </div>
         <p className="nota">
-          El encabezado se omite <b>únicamente en la factura</b>, porque tu forma media carta ya trae impreso el nombre,
-          RIF, dirección y teléfono de la empresa. Los demás documentos (incluida la ruta de despacho) siempre imprimen el encabezado completo.
+          Por ahora el recuadro <b>DATOS PARA PAGO</b> sale únicamente en las <b>notas de entrega</b> (y no en facturas,
+          pedidos, cotizaciones ni notas de crédito). Cuando quieras regresarlo a la factura, cambia el selector a
+          "SÍ imprimir también en la factura" y guarda.
         </p>
       </section>
 

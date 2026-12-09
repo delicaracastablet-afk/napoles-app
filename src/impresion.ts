@@ -39,8 +39,14 @@ export function imprimirDocumento(d: DatosDocumento) {
   const msgPie = String(store.getValue('mensajePie') ?? '').trim();
   const media = String(store.getValue('papel') ?? 'carta') === 'media';
   const facturaPreimpresa = String(store.getValue('facturaPreimpresa') ?? 'si') === 'si';
+  const pagoEnFactura = String(store.getValue('pagoEnFactura') ?? 'no') === 'si';
   const conEncabezado = !(d.titulo === 'FACTURA' && facturaPreimpresa);
   const comentario = (d.comentario ?? '').trim();
+
+  const mostrarPago =
+    d.conPago !== false &&
+    (pt || pm) &&
+    (d.titulo !== 'FACTURA' || pagoEnFactura);
 
   const filas = d.items
     .map(
@@ -67,7 +73,7 @@ export function imprimirDocumento(d: DatosDocumento) {
         </table>`
     : '';
 
-  const pago = d.conPago !== false && (pt || pm)
+  const pago = mostrarPago
     ? `<div class="pago"><div class="ptit">DATOS PARA PAGO</div><div class="pagoCols">${pt ? `<pre>${esc(pt)}</pre>` : ''}${pm ? `<pre>${esc(pm)}</pre>` : ''}</div></div>`
     : '';
 

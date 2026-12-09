@@ -189,6 +189,7 @@ export const store = createMergeableStore()
     mensajePie: {type: 'string'},
     papel: {type: 'string'},
     facturaPreimpresa: {type: 'string'},
+    pagoEnFactura: {type: 'string'},
     tasaBCV: {type: 'number'},
     iva: {type: 'number'},
     igtf: {type: 'number'},
