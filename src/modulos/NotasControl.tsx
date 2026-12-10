@@ -1,7 +1,7 @@
 import {useState} from 'react';
 import {useTable} from 'tinybase/ui-react';
 import type {ItemPedido} from '../store';
-import {store, money, hoy, siguienteNumero} from '../store';
+import {store, hoy, siguienteNumero} from '../store';
 import {imprimirDocumento, datosEmpresa} from '../impresion';
 
 export default function NotasControl() {
