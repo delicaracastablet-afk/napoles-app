@@ -115,6 +115,10 @@ export default function Pedidos({sesion}: {sesion: Sesion}) {
       nota = siguienteNumero('seqNota', 'NE');
       store.setCell('pedidos', id, 'notaNumero', nota);
     }
+    store.setCell('pedidos', id, 'notaImpresiones', Number(p.notaImpresiones ?? 0) + 1);
+    if (!String(p.notaImpresaFecha ?? '')) {
+      store.setCell('pedidos', id, 'notaImpresaFecha', new Date().toISOString().slice(0, 16).replace('T', ' '));
+    }
     const it = JSON.parse(String(p.items)) as ItemPedido[];
     const t = Number(p.total);
     imprimirDocumento({
@@ -225,11 +229,15 @@ export default function Pedidos({sesion}: {sesion: Sesion}) {
           const detalle = (JSON.parse(String(p.items)) as ItemPedido[])
             .map((i) => `${i.cantidad} × ${i.nombre}`).join(', ');
           const estado = String(p.estado);
+          const notaImpresa = String(p.notaImpresaFecha ?? '') !== '';
           return (
             <div key={id} className="fila-pedido">
               <div>
                 <b>{String(p.numero)}</b> · {String(p.fecha)} · {String(p.clienteNombre)}
                 <span className={'badge ' + estado.toLowerCase()}>{estado}</span>
+                {notaImpresa
+                  ? <span className="badge facturado">📄 NE impresa</span>
+                  : <span className="badge pendiente">📄 NE sin imprimir</span>}
                 {!esVendedor && (
                   <>
                     <span className="badge pendiente">👤 {String(p.vendedorNombre || '—')}</span>
@@ -249,7 +257,7 @@ export default function Pedidos({sesion}: {sesion: Sesion}) {
             </div>
           );
         })}
-        <p className="nota">Para convertir un pedido en factura (con IVA y asiento automático), ve a la pestaña <b>Facturación</b>. Los cobros a crédito se gestionan en <b>Tesorería</b> y <b>CxC Notas</b>.</p>
+        <p className="nota">Para convertir un pedido en factura (con IVA y asiento automático), ve a la pestaña <b>Facturación</b>. El control de notas impresas está en <b>Control Notas</b>.</p>
       </section>
     </>
   );

@@ -13,6 +13,24 @@ export const hashClave = async (clave: string) => {
   return Array.from(new Uint8Array(buf)).map((b) => b.toString(16).padStart(2, '0')).join('');
 };
 
+const LICENCIA_SAL = 'NAPOLES-2026-V1';
+
+export const generarClaveLicencia = async (rif: string, vence: string, plan: string) => {
+  const h = await hashClave(`${rif.trim().toUpperCase()}|${vence}|${plan}|${LICENCIA_SAL}`);
+  const c = h.slice(0, 12).toUpperCase();
+  return `${c.slice(0, 4)}-${c.slice(4, 8)}-${c.slice(8, 12)}`;
+};
+
+export const validarLicencia = async (rif: string, vence: string, plan: string, clave: string) => {
+  const esperada = await generarClaveLicencia(rif, vence, plan);
+  return esperada === clave.trim().toUpperCase();
+};
+
+export const licenciaVigente = (vence: string) => {
+  const v = new Date(vence + 'T23:59:59');
+  return !isNaN(v.getTime()) && v.getTime() >= Date.now();
+};
+
 export const store = createMergeableStore()
   .setTablesSchema({
     productos: {
@@ -55,6 +73,8 @@ export const store = createMergeableStore()
       total: {type: 'number', default: 0},
       estado: {type: 'string', default: 'Pendiente'},
       notaNumero: {type: 'string', default: ''},
+      notaImpresaFecha: {type: 'string', default: ''},
+      notaImpresiones: {type: 'number', default: 0},
       vendedorId: {type: 'string', default: ''},
       vendedorNombre: {type: 'string', default: ''},
       zonaId: {type: 'string', default: ''},
@@ -190,6 +210,10 @@ export const store = createMergeableStore()
     papel: {type: 'string'},
     facturaPreimpresa: {type: 'string'},
     pagoEnFactura: {type: 'string'},
+    licenciaRif: {type: 'string'},
+    licenciaVence: {type: 'string'},
+    licenciaPlan: {type: 'string'},
+    licenciaClave: {type: 'string'},
     tasaBCV: {type: 'number'},
     iva: {type: 'number'},
     igtf: {type: 'number'},

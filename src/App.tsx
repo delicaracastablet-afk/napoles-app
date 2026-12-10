@@ -1,13 +1,15 @@
 import {useEffect, useState} from 'react';
 import type {EstadoNube, Sesion} from './store';
-import {iniciarApp, store} from './store';
+import {iniciarApp, store, validarLicencia, licenciaVigente} from './store';
 import Login from './modulos/Login';
+import {Activacion, Generador} from './modulos/Licencias';
 import Configuracion from './modulos/Configuracion';
 import Productos from './modulos/Productos';
 import Clientes from './modulos/Clientes';
 import Proveedores from './modulos/Proveedores';
 import Zonas from './modulos/Zonas';
 import Pedidos from './modulos/Pedidos';
+import NotasControl from './modulos/NotasControl';
 import Rutas from './modulos/Rutas';
 import Cotizaciones from './modulos/Cotizaciones';
 import Facturacion from './modulos/Facturacion';
@@ -17,7 +19,7 @@ import CxcNotas from './modulos/CxcNotas';
 import Contabilidad from './modulos/Contabilidad';
 import Usuarios from './modulos/Usuarios';
 
-const PESTANAS_MASTER = ['Pedidos', 'Rutas', 'Cotizaciones', 'Facturación', 'Devoluciones', 'Tesorería', 'CxC Notas', 'Productos', 'Clientes', 'Proveedores', 'Zonas', 'Contabilidad', 'Usuarios', 'Configuración'] as const;
+const PESTANAS_MASTER = ['Pedidos', 'Control Notas', 'Rutas', 'Cotizaciones', 'Facturación', 'Devoluciones', 'Tesorería', 'CxC Notas', 'Productos', 'Clientes', 'Proveedores', 'Zonas', 'Contabilidad', 'Usuarios', 'Configuración'] as const;
 type Pestana = (typeof PESTANAS_MASTER)[number];
 
 const ETIQUETAS: Record<EstadoNube, string> = {
@@ -27,20 +29,43 @@ const ETIQUETAS: Record<EstadoNube, string> = {
   'sin-conexion': '🔴 Sin conexión',
 };
 
+type LicEstado = 'revisando' | 'ok' | 'falta' | 'invalida' | 'vencida';
+
 export default function App() {
   const [pestana, setPestana] = useState<Pestana>('Pedidos');
   const [estado, setEstado] = useState<EstadoNube>('conectando');
   const [listo, setListo] = useState(false);
   const [sesion, setSesion] = useState<Sesion | null>(null);
+  const [licEstado, setLicEstado] = useState<LicEstado>('revisando');
+  const [esDist] = useState(() => window.location.hash === '#dist');
 
   useEffect(() => {
-    iniciarApp(setEstado).then(() => {
+    iniciarApp(setEstado).then(async () => {
       const id = localStorage.getItem('napoles-sesion') ?? '';
       const u = id ? store.getRow('usuarios', id) : null;
       if (u && u.nombre) {
         setSesion({id, nombre: String(u.nombre), rol: String(u.rol)});
       }
       setListo(true);
+
+      const rif = String(store.getValue('licenciaRif') ?? '');
+      const vence = String(store.getValue('licenciaVence') ?? '');
+      const plan = String(store.getValue('licenciaPlan') ?? '');
+      const clave = String(store.getValue('licenciaClave') ?? '');
+      if (!rif || !vence || !clave) {
+        setLicEstado('falta');
+        return;
+      }
+      const ok = await validarLicencia(rif, vence, plan, clave);
+      if (!ok) {
+        setLicEstado('invalida');
+        return;
+      }
+      if (!licenciaVigente(vence)) {
+        setLicEstado('vencida');
+        return;
+      }
+      setLicEstado('ok');
     });
   }, []);
 
@@ -50,7 +75,11 @@ export default function App() {
     setPestana('Pedidos');
   };
 
-  if (!listo) {
+  if (esDist) {
+    return <Generador />;
+  }
+
+  if (!listo || licEstado === 'revisando') {
     return (
       <div style={{minHeight: '100vh', display: 'grid', placeItems: 'center', background: '#0f172a'}}>
         <div style={{textAlign: 'center'}}>
@@ -59,6 +88,10 @@ export default function App() {
         </div>
       </div>
     );
+  }
+
+  if (licEstado !== 'ok') {
+    return <Activacion estado={licEstado} onOk={() => setLicEstado('ok')} />;
   }
 
   if (!sesion) {
@@ -93,6 +126,7 @@ export default function App() {
       </nav>
       <main>
         {activa === 'Pedidos' && <Pedidos sesion={sesion} />}
+        {esMaster && activa === 'Control Notas' && <NotasControl />}
         {esMaster && activa === 'Rutas' && <Rutas />}
         {esMaster && activa === 'Cotizaciones' && <Cotizaciones sesion={sesion} />}
         {esMaster && activa === 'Facturación' && <Facturacion />}
