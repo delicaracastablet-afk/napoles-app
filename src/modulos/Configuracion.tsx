@@ -1,6 +1,6 @@
 import {useState} from 'react';
 import type {Content} from 'tinybase';
-import {store, money, hoy, licenciaVigente} from '../store';
+import {store, money, hoy, validarLicencia, licenciaVigente} from '../store';
 
 const estiloArea: React.CSSProperties = {
   width: '100%',
@@ -39,12 +39,17 @@ export default function Configuracion() {
   const [iva, setIva] = useState(String(store.getValue('iva') ?? 16));
   const [igtf, setIgtf] = useState(String(store.getValue('igtf') ?? 3));
   const [mensaje, setMensaje] = useState('');
+  const [tick, setTick] = useState(0);
+  const [licCodigo, setLicCodigo] = useState('');
+  const [licError, setLicError] = useState('');
+  const [licProcesando, setLicProcesando] = useState(false);
   const [seqs, setSeqs] = useState<Record<string, number>>(() => {
     const o: Record<string, number> = {};
     for (const s of SEQ_INFO) o[s.prefijo] = Number(store.getCell('series', s.prefijo, 'ultimo') ?? 0);
     return o;
   });
 
+  void tick;
   const licRif = String(store.getValue('licenciaRif') ?? '');
   const licVence = String(store.getValue('licenciaVence') ?? '');
   const licPlan = String(store.getValue('licenciaPlan') ?? '');
@@ -66,6 +71,37 @@ export default function Configuracion() {
       igtf: Number(igtf) || 0,
     });
     setMensaje('✅ Configuración guardada y sincronizada.');
+    setTick((t) => t + 1);
+  };
+
+  const activarLicencia = async () => {
+    const partes = licCodigo.trim().split('|');
+    if (partes.length !== 4) {
+      setLicError('El código debe tener 4 partes separadas por |  ejemplo: J-12345678-9|2027-12-31|Anual|AB12-CD34-EF56');
+      return;
+    }
+    const [r, v, p, c] = partes.map((x) => x.trim());
+    setLicProcesando(true);
+    setLicError('');
+    const ok = await validarLicencia(r, v, p, c);
+    setLicProcesando(false);
+    if (!ok) {
+      setLicError('⚠️ Código inválido para esos datos. Verifica con tu distribuidor.');
+      return;
+    }
+    if (!licenciaVigente(v)) {
+      setLicError('⚠️ Esa licencia está vencida. Genera una renovación en la página #dist.');
+      return;
+    }
+    store.setValues({
+      licenciaRif: r.toUpperCase(),
+      licenciaVence: v,
+      licenciaPlan: p,
+      licenciaClave: c.toUpperCase(),
+    });
+    setLicCodigo('');
+    setMensaje('✅ Licencia activada y guardada en este dispositivo (se sincroniza con los demás).');
+    setTick((t) => t + 1);
   };
 
   const guardarSeqs = () => {
@@ -157,9 +193,29 @@ export default function Configuracion() {
             </p>
           </>
         ) : (
-          <p className="nota">Sin licencia activada.</p>
+          <p className="nota">⚠️ Sin licencia activada en este dispositivo.</p>
         )}
-        <p className="nota">Renovaciones y cambios de plan: contacta a tu distribuidor autorizado Nápoles.</p>
+        <label className="nota" style={{display: 'block', marginTop: 10}}>
+          Activar / reactivar licencia (pega el código de 4 partes)
+          <textarea
+            rows={2}
+            value={licCodigo}
+            onChange={(e) => setLicCodigo(e.target.value)}
+            placeholder="RIF|AAAA-MM-DD|Plan|CLAVE"
+            style={estiloArea}
+          />
+        </label>
+        {licError && <p style={{color: '#fb7185', fontSize: '0.85rem', margin: '8px 0 0'}}>{licError}</p>}
+        <div className="formulario" style={{marginTop: 10}}>
+          <button className="exito" disabled={licProcesando} onClick={activarLicencia}>
+            {licProcesando ? 'Verificando…' : '🔑 Activar licencia aquí'}
+          </button>
+        </div>
+        <p className="nota">
+          La licencia vive dentro de los datos de la instalación: se activa una vez por empresa y se sincroniza sola
+          con todos sus dispositivos (cuando la nube está en 🟢). Si algún equipo muestra "Sin licencia",
+          pega aquí el mismo código y queda asentado al instante. Renovaciones: genera un código nuevo en tu página privada #dist.
+        </p>
       </section>
 
       <section className="tarjeta">
@@ -192,7 +248,7 @@ export default function Configuracion() {
         </div>
         <p className="nota">
           El respaldo incluye TODO: clientes, proveedores, productos, zonas, usuarios, pedidos, rutas, cotizaciones,
-          facturas, devoluciones, cobros, pagos, compras, asientos, contadores fiscales y configuración.
+          facturas, devoluciones, cobros, pagos, compras, asientos, contadores fiscales, licencia y configuración.
           <br />
           📅 Recomendado: descarga un respaldo al cierre de cada mes y antes de hacer cambios grandes.
         </p>
