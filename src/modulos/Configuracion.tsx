@@ -1,6 +1,6 @@
 import {useState} from 'react';
 import type {Content} from 'tinybase';
-import {store, money, hoy} from '../store';
+import {store, money, hoy, licenciaVigente} from '../store';
 
 const estiloArea: React.CSSProperties = {
   width: '100%',
@@ -44,6 +44,10 @@ export default function Configuracion() {
     for (const s of SEQ_INFO) o[s.prefijo] = Number(store.getCell('series', s.prefijo, 'ultimo') ?? 0);
     return o;
   });
+
+  const licRif = String(store.getValue('licenciaRif') ?? '');
+  const licVence = String(store.getValue('licenciaVence') ?? '');
+  const licPlan = String(store.getValue('licenciaPlan') ?? '');
 
   const guardar = () => {
     store.setValues({
@@ -139,6 +143,26 @@ export default function Configuracion() {
   return (
     <>
       <section className="tarjeta">
+        <h2>🔑 Licencia</h2>
+        {licRif ? (
+          <>
+            <p style={{margin: '4px 0'}}>
+              <b>Plan:</b> {licPlan || '—'} · <b>RIF licenciado:</b> {licRif}
+            </p>
+            <p style={{margin: '4px 0'}}>
+              <b>Vence:</b> {licVence}{' '}
+              {licenciaVigente(licVence)
+                ? <span className="badge facturado">Vigente</span>
+                : <span className="badge anulado">Vencida</span>}
+            </p>
+          </>
+        ) : (
+          <p className="nota">Sin licencia activada.</p>
+        )}
+        <p className="nota">Renovaciones y cambios de plan: contacta a tu distribuidor autorizado Nápoles.</p>
+      </section>
+
+      <section className="tarjeta">
         <h2>🏢 Empresa</h2>
         <div className="formulario">
           <input placeholder="Nombre de la empresa" value={empresa} onChange={(e) => setEmpresa(e.target.value)} />
@@ -227,9 +251,8 @@ export default function Configuracion() {
           </label>
         </div>
         <p className="nota">
-          Por ahora el recuadro <b>DATOS PARA PAGO</b> sale únicamente en las <b>notas de entrega</b> (y no en facturas,
-          pedidos, cotizaciones ni notas de crédito). Cuando quieras regresarlo a la factura, cambia el selector a
-          "SÍ imprimir también en la factura" y guarda.
+          Por ahora el recuadro <b>DATOS PARA PAGO</b> sale únicamente en las <b>notas de entrega</b>.
+          Cuando quieras regresarlo a la factura, cambia el selector a "SÍ" y guarda.
         </p>
       </section>
 
