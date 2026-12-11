@@ -1,5 +1,5 @@
 import {useState} from 'react';
-import {store, validarLicencia, generarClaveLicencia, licenciaVigente, espejarConfig} from '../store';
+import {store, validarLicencia, generarClaveLicencia, licenciaVigente, asentarLicencia} from '../store';
 
 const PLANES = ['Mensual', 'Trimestral', 'Anual', 'Vitalicia'];
 
@@ -27,13 +27,7 @@ export function Activacion({estado, onOk}: {estado: 'falta' | 'invalida' | 'venc
       setError('⚠️ Esa licencia está vencida. Contacta a tu distribuidor para renovarla.');
       return;
     }
-    store.setValues({
-      licenciaRif: rif.toUpperCase(),
-      licenciaVence: vence,
-      licenciaPlan: plan,
-      licenciaClave: clave.toUpperCase(),
-    });
-    espejarConfig();
+    asentarLicencia(rif, vence, plan, clave);
     onOk();
   };
 
@@ -97,7 +91,7 @@ export function Activacion({estado, onOk}: {estado: 'falta' | 'invalida' | 'venc
           {procesando ? 'Verificando…' : '✅ Activar licencia'}
         </button>
         <p className="nota" style={{textAlign: 'center', marginTop: 12}}>
-          La licencia queda vinculada al RIF de tu empresa y se sincroniza con todos tus dispositivos.
+          La licencia queda guardada en este dispositivo y en la nube de tu empresa.
         </p>
       </div>
     </div>

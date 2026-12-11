@@ -1,6 +1,7 @@
 import {useState} from 'react';
 import type {Content} from 'tinybase';
 import {store, money, hoy, validarLicencia, licenciaVigente, espejarConfig} from '../store';
+import {store, money, hoy, validarLicencia, licenciaVigente, espejarConfig, asentarLicencia} from '../store';
 
 const estiloArea: React.CSSProperties = {
   width: '100%',
@@ -94,13 +95,7 @@ export default function Configuracion() {
       setLicError('⚠️ Esa licencia está vencida. Genera una renovación en la página #dist.');
       return;
     }
-    store.setValues({
-      licenciaRif: r.toUpperCase(),
-      licenciaVence: v,
-      licenciaPlan: p,
-      licenciaClave: c.toUpperCase(),
-    });
-    espejarConfig();
+    asentarLicencia(r, v, p, c);
     setLicCodigo('');
     setMensaje('✅ Licencia activada, espejada y sincronizada con todos los dispositivos.');
     setTick((t) => t + 1);

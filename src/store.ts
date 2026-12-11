@@ -14,6 +14,9 @@ export const hashClave = async (clave: string) => {
 };
 
 const LICENCIA_SAL = 'NAPOLES-2026-V1';
+const LIC_LS = 'napoles-licencia-v1';
+
+export type LicenciaLocal = {rif: string; vence: string; plan: string; clave: string};
 
 export const generarClaveLicencia = async (rif: string, vence: string, plan: string) => {
   const h = await hashClave(`${rif.trim().toUpperCase()}|${vence}|${plan}|${LICENCIA_SAL}`);
@@ -29,6 +32,26 @@ export const validarLicencia = async (rif: string, vence: string, plan: string, 
 export const licenciaVigente = (vence: string) => {
   const v = new Date(vence + 'T23:59:59');
   return !isNaN(v.getTime()) && v.getTime() >= Date.now();
+};
+
+export const leerLicenciaLocal = (): LicenciaLocal | null => {
+  try {
+    const s = localStorage.getItem(LIC_LS);
+    if (!s) return null;
+    const d = JSON.parse(s);
+    if (d && d.rif && d.vence && d.clave) return d as LicenciaLocal;
+    return null;
+  } catch {
+    return null;
+  }
+};
+
+export const guardarLicenciaLocal = (l: LicenciaLocal) => {
+  try {
+    localStorage.setItem(LIC_LS, JSON.stringify(l));
+  } catch {
+    /* sin almacenamiento disponible */
+  }
 };
 
 export const store = createMergeableStore()
@@ -261,6 +284,15 @@ export const restaurarConfig = () => {
       }
     }
   }
+  const ll = leerLicenciaLocal();
+  if (ll && String(store.getValue('licenciaClave') ?? '') !== ll.clave) {
+    store.setValues({
+      licenciaRif: ll.rif,
+      licenciaVence: ll.vence,
+      licenciaPlan: ll.plan,
+      licenciaClave: ll.clave,
+    });
+  }
 };
 
 export const espejarConfig = () => {
@@ -273,6 +305,36 @@ export const espejarConfig = () => {
       }
     }
   }
+};
+
+export const asentarLicencia = (rif: string, vence: string, plan: string, clave: string) => {
+  store.setValues({
+    licenciaRif: rif.toUpperCase(),
+    licenciaVence: vence,
+    licenciaPlan: plan,
+    licenciaClave: clave.toUpperCase(),
+  });
+  guardarLicenciaLocal({rif: rif.toUpperCase(), vence, plan, clave: clave.toUpperCase()});
+  espejarConfig();
+};
+
+export const estadoLicencia = async (): Promise<'ok' | 'falta' | 'invalida' | 'vencida'> => {
+  let l = leerLicenciaLocal();
+  if (!l) {
+    const rif = String(store.getValue('licenciaRif') ?? '');
+    const vence = String(store.getValue('licenciaVence') ?? '');
+    const plan = String(store.getValue('licenciaPlan') ?? '');
+    const clave = String(store.getValue('licenciaClave') ?? '');
+    if (rif && vence && clave) {
+      l = {rif, vence, plan, clave};
+      guardarLicenciaLocal(l);
+    }
+  }
+  if (!l) return 'falta';
+  const ok = await validarLicencia(l.rif, l.vence, l.plan, l.clave);
+  if (!ok) return 'invalida';
+  if (!licenciaVigente(l.vence)) return 'vencida';
+  return 'ok';
 };
 
 const CUENTAS_BASE = [

@@ -1,6 +1,6 @@
 import {useEffect, useState} from 'react';
 import type {EstadoNube, Sesion} from './store';
-import {iniciarApp, store, validarLicencia, licenciaVigente} from './store';
+import {iniciarApp, store, estadoLicencia} from './store';
 import Login from './modulos/Login';
 import {Activacion, Generador} from './modulos/Licencias';
 import Configuracion from './modulos/Configuracion';
@@ -47,25 +47,7 @@ export default function App() {
         setSesion({id, nombre: String(u.nombre), rol: String(u.rol)});
       }
       setListo(true);
-
-      const rif = String(store.getValue('licenciaRif') ?? '');
-      const vence = String(store.getValue('licenciaVence') ?? '');
-      const plan = String(store.getValue('licenciaPlan') ?? '');
-      const clave = String(store.getValue('licenciaClave') ?? '');
-      if (!rif || !vence || !clave) {
-        setLicEstado('falta');
-        return;
-      }
-      const ok = await validarLicencia(rif, vence, plan, clave);
-      if (!ok) {
-        setLicEstado('invalida');
-        return;
-      }
-      if (!licenciaVigente(vence)) {
-        setLicEstado('vencida');
-        return;
-      }
-      setLicEstado('ok');
+      setLicEstado(await estadoLicencia());
     });
   }, []);
 
