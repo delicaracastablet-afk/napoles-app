@@ -1,6 +1,6 @@
 import {useState} from 'react';
 import type {Content} from 'tinybase';
-import {store, money, hoy, validarLicencia, licenciaVigente} from '../store';
+import {store, money, hoy, validarLicencia, licenciaVigente, espejarConfig} from '../store';
 
 const estiloArea: React.CSSProperties = {
   width: '100%',
@@ -70,7 +70,8 @@ export default function Configuracion() {
       iva: Number(iva) || 0,
       igtf: Number(igtf) || 0,
     });
-    setMensaje('✅ Configuración guardada y sincronizada.');
+    espejarConfig();
+    setMensaje('✅ Configuración guardada, espejada y sincronizada.');
     setTick((t) => t + 1);
   };
 
@@ -99,8 +100,9 @@ export default function Configuracion() {
       licenciaPlan: p,
       licenciaClave: c.toUpperCase(),
     });
+    espejarConfig();
     setLicCodigo('');
-    setMensaje('✅ Licencia activada y guardada en este dispositivo (se sincroniza con los demás).');
+    setMensaje('✅ Licencia activada, espejada y sincronizada con todos los dispositivos.');
     setTick((t) => t + 1);
   };
 
@@ -148,6 +150,7 @@ export default function Configuracion() {
           )
         ) return;
         store.setContent([datos.tablas, datos.valores] as unknown as Content);
+        espejarConfig();
         setMensaje('✅ Respaldo restaurado. Se sincronizará con los demás dispositivos.');
         alert('✅ Respaldo restaurado correctamente.');
       } catch {
@@ -164,6 +167,7 @@ export default function Configuracion() {
       const d = await r.json();
       if (d && typeof d.promedio === 'number') {
         store.setValue('tasaBCV', d.promedio);
+        espejarConfig();
         setTasa(String(d.promedio));
         setMensaje('✅ Tasa BCV actualizada y guardada: Bs ' + money(d.promedio) + ' por USD.');
       } else {
@@ -212,9 +216,9 @@ export default function Configuracion() {
           </button>
         </div>
         <p className="nota">
-          La licencia vive dentro de los datos de la instalación: se activa una vez por empresa y se sincroniza sola
-          con todos sus dispositivos (cuando la nube está en 🟢). Si algún equipo muestra "Sin licencia",
-          pega aquí el mismo código y queda asentado al instante. Renovaciones: genera un código nuevo en tu página privada #dist.
+          La licencia y toda la configuración quedan espejadas en una tabla de datos (el mecanismo más resistente del
+          sistema): sobreviven reinicios, cierres de pestaña y cambios de red, y se sincronizan con todos los
+          dispositivos de la empresa, incluidos los celulares de los vendedores.
         </p>
       </section>
 

@@ -1,5 +1,5 @@
 import {useState} from 'react';
-import {store, validarLicencia, generarClaveLicencia, licenciaVigente} from '../store';
+import {store, validarLicencia, generarClaveLicencia, licenciaVigente, espejarConfig} from '../store';
 
 const PLANES = ['Mensual', 'Trimestral', 'Anual', 'Vitalicia'];
 
@@ -33,6 +33,7 @@ export function Activacion({estado, onOk}: {estado: 'falta' | 'invalida' | 'venc
       licenciaPlan: plan,
       licenciaClave: clave.toUpperCase(),
     });
+    espejarConfig();
     onOk();
   };
 

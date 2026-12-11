@@ -33,6 +33,10 @@ export const licenciaVigente = (vence: string) => {
 
 export const store = createMergeableStore()
   .setTablesSchema({
+    configv: {
+      clave: {type: 'string'},
+      valor: {type: 'string', default: ''},
+    },
     productos: {
       codigo: {type: 'string'},
       nombre: {type: 'string'},
@@ -239,6 +243,38 @@ export const siguienteNumero = (_clave: string, prefijo: string) => {
   return prefijo + '-' + String(n).padStart(6, '0');
 };
 
+const CONFIG_KEYS = [
+  'empresa', 'rifEmpresa', 'direccionEmpresa', 'telefonoEmpresa',
+  'datosPago', 'pagoTransferencia', 'pagoMovil', 'mensajePie',
+  'papel', 'facturaPreimpresa', 'pagoEnFactura',
+  'licenciaRif', 'licenciaVence', 'licenciaPlan', 'licenciaClave',
+  'tasaBCV', 'iva', 'igtf',
+];
+const CONFIG_NUM = new Set(['tasaBCV', 'iva', 'igtf']);
+
+export const restaurarConfig = () => {
+  for (const k of CONFIG_KEYS) {
+    if (store.getValue(k) === undefined) {
+      const m = store.getCell('configv', k, 'valor');
+      if (m !== undefined && String(m) !== '') {
+        store.setValue(k, CONFIG_NUM.has(k) ? Number(m) : String(m));
+      }
+    }
+  }
+};
+
+export const espejarConfig = () => {
+  for (const k of CONFIG_KEYS) {
+    const v = store.getValue(k);
+    if (v !== undefined) {
+      const s = String(v);
+      if (String(store.getCell('configv', k, 'valor') ?? '') !== s) {
+        store.setCell('configv', k, 'valor', s);
+      }
+    }
+  }
+};
+
 const CUENTAS_BASE = [
   ['1101', 'Caja y Bancos', 'Activo'],
   ['1102', 'Clientes por Cobrar', 'Activo'],
@@ -293,6 +329,8 @@ export function iniciarApp(avisaEstado: (e: EstadoNube) => void): Promise<void> 
         avisaEstado('solo-local');
       }
 
+      restaurarConfig();
+
       if (!store.hasRow('usuarios', 'admin')) {
         store.setRow('usuarios', 'admin', {
           usuario: 'admin',
@@ -328,6 +366,7 @@ export function iniciarApp(avisaEstado: (e: EstadoNube) => void): Promise<void> 
           igtf: 3,
         });
       }
+      espejarConfig();
       guardarAhora();
     })();
   }
