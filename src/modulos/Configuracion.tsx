@@ -1,6 +1,5 @@
 import {useState} from 'react';
 import type {Content} from 'tinybase';
-import {store, money, hoy, validarLicencia, licenciaVigente, espejarConfig} from '../store';
 import {store, money, hoy, validarLicencia, licenciaVigente, espejarConfig, asentarLicencia} from '../store';
 
 const estiloArea: React.CSSProperties = {
@@ -211,9 +210,9 @@ export default function Configuracion() {
           </button>
         </div>
         <p className="nota">
-          La licencia y toda la configuración quedan espejadas en una tabla de datos (el mecanismo más resistente del
-          sistema): sobreviven reinicios, cierres de pestaña y cambios de red, y se sincronizan con todos los
-          dispositivos de la empresa, incluidos los celulares de los vendedores.
+          La licencia y toda la configuración quedan espejadas en una tabla de datos y en el cofre local del navegador:
+          sobreviven reinicios, cierres de pestaña y cambios de red, y se sincronizan con todos los dispositivos de la
+          empresa, incluidos los celulares de los vendedores.
         </p>
       </section>
 
