@@ -185,6 +185,9 @@ export const store = createMergeableStore()
       monto: {type: 'number', default: 0},
       igtf: {type: 'number', default: 0},
       metodo: {type: 'string', default: ''},
+      referencia: {type: 'string', default: ''},
+      observacion: {type: 'string', default: ''},
+      reciboNumero: {type: 'string', default: ''},
       creado: {type: 'number', default: 0},
     },
     cobrosNotas: {
@@ -194,6 +197,9 @@ export const store = createMergeableStore()
       monto: {type: 'number', default: 0},
       igtf: {type: 'number', default: 0},
       metodo: {type: 'string', default: ''},
+      referencia: {type: 'string', default: ''},
+      observacion: {type: 'string', default: ''},
+      reciboNumero: {type: 'string', default: ''},
       creado: {type: 'number', default: 0},
     },
     pagos: {
@@ -251,6 +257,7 @@ export const store = createMergeableStore()
     seqDevolucion: {type: 'number'},
     seqAsiento: {type: 'number'},
     seqRuta: {type: 'number'},
+    seqRecibo: {type: 'number'},
   });
 
 export const red = (n: number) => Math.round(n * 100) / 100;
@@ -357,6 +364,7 @@ const SERIES_BASE: [string, string, string][] = [
   ['D', 'Devoluciones', 'seqDevolucion'],
   ['A', 'Asientos', 'seqAsiento'],
   ['R', 'Rutas de despacho', 'seqRuta'],
+  ['RC', 'Recibos de cobro', 'seqRecibo'],
 ];
 
 let promesaInicio: Promise<void> | null = null;

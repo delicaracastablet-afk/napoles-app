@@ -22,6 +22,7 @@ const SEQ_INFO: {prefijo: string; etiqueta: string}[] = [
   {prefijo: 'D', etiqueta: 'Devoluciones'},
   {prefijo: 'A', etiqueta: 'Asientos'},
   {prefijo: 'R', etiqueta: 'Rutas de despacho'},
+  {prefijo: 'RC', etiqueta: 'Recibos de cobro'},
 ];
 
 export default function Configuracion() {

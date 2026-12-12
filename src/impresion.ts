@@ -22,6 +22,16 @@ export type RutaParada = {
 export type RutaGrupo = {vendedor: string; zona: string; paradas: RutaParada[]; total: number; cajas: number};
 export type DatosRuta = {numero: string; fecha: string; grupos: RutaGrupo[]; total: number; cajas: number};
 
+export type DatosRecibo = {
+  numero: string; fecha: string;
+  clienteNombre: string; clienteRif: string; clienteDireccion: string; clienteTelefono: string;
+  vendedor: string; zona: string;
+  documento: string;
+  monto: number; igtf: number; metodo: string;
+  referencia: string; observacion: string;
+  tasa: number;
+};
+
 export const datosEmpresa = () => ({
   empresa: String(store.getValue('empresa') ?? ''),
   rifEmpresa: String(store.getValue('rifEmpresa') ?? ''),
@@ -193,6 +203,49 @@ export function imprimirRuta(d: DatosRuta) {
     <div class="ley">Documento interno de despacho y control de mercancía en tránsito. No es un documento fiscal.</div>`;
 
   imprimirHTML('RUTA DE DESPACHO ' + d.numero, cuerpo, media);
+}
+
+export function imprimirRecibo(d: DatosRecibo) {
+  const media = String(store.getValue('papel') ?? 'carta') === 'media';
+  const e = datosEmpresa();
+  const bs = (n: number) => money(red(n * d.tasa));
+
+  const cuerpo = `
+    <div class="cab">
+      <div class="emisor">
+        <div class="nom">${esc(e.empresa)}</div>
+        <div><b>RIF:</b> ${esc(e.rifEmpresa)}</div>
+        <div>${esc(e.direccionEmpresa)}</div>
+        <div>${e.telefonoEmpresa ? 'Tel: ' + esc(e.telefonoEmpresa) : ''}</div>
+      </div>
+      <div class="docbox">
+        <div class="tit">RECIBO DE COBRO</div>
+        <div><b>Nº:</b> ${esc(d.numero)}</div>
+        <div><b>Fecha:</b> ${esc(d.fecha)}</div>
+      </div>
+    </div>
+    <div class="cliente">
+      <div><b>RECIBIMOS DE:</b> ${esc(d.clienteNombre)}</div>
+      <div><b>RIF/C.I.:</b> ${esc(d.clienteRif || '—')}</div>
+      <div><b>DIRECCIÓN:</b> ${esc(d.clienteDireccion || '—')} &nbsp;&nbsp; <b>TELÉFONO:</b> ${esc(d.clienteTelefono || '—')}</div>
+      <div><b>VENDEDOR:</b> ${esc(d.vendedor || '—')} &nbsp;&nbsp; <b>ZONA:</b> ${esc(d.zona || '—')}</div>
+    </div>
+    <table class="tot" style="width: 100%;">
+      <tr class="gran"><td>MONTO RECIBIDO (USD)</td><td class="r">$ ${money(d.monto)}</td></tr>
+      <tr><td>Equivalente en Bs (tasa ${money(d.tasa)})</td><td class="r">${bs(d.monto)}</td></tr>
+      ${d.igtf > 0 ? `<tr><td>IGTF aplicado</td><td class="r">$ ${money(d.igtf)} · ${bs(d.igtf)}</td></tr>` : ''}
+      <tr><td>Método de pago</td><td class="r">${esc(d.metodo)}</td></tr>
+      <tr><td>Referencia bancaria</td><td class="r">${esc(d.referencia || '—')}</td></tr>
+      <tr><td>Aplicado al documento</td><td class="r">${esc(d.documento)}</td></tr>
+    </table>
+    ${d.observacion ? `<div class="comentario"><div class="ptit">OBSERVACIONES</div><pre>${esc(d.observacion)}</pre></div>` : ''}
+    <div class="firma">
+      <div><span></span>Entregó (cliente)</div>
+      <div><span></span>Recibió (${esc(d.vendedor || e.empresa)})</div>
+    </div>
+    <div class="ley">Comprobante interno de cobro. No es un documento fiscal.</div>`;
+
+  imprimirHTML('RECIBO DE COBRO ' + d.numero, cuerpo, media);
 }
 
 function imprimirHTML(titulo: string, cuerpo: string, media: boolean) {

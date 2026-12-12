@@ -2,6 +2,7 @@ import {useState} from 'react';
 import {useTable, useValue} from 'tinybase/ui-react';
 import type {LineaAsiento} from '../store';
 import {store, money, red, hoy, siguienteNumero} from '../store';
+import {imprimirRecibo} from '../impresion';
 
 const METODOS = ['Efectivo Bs', 'Transferencia / Pago móvil Bs', 'Divisas (IGTF)'];
 const CONDICIONES = ['Crédito', 'Contado en Bs', 'Contado en divisas (IGTF)'];
@@ -19,6 +20,8 @@ export default function Tesoreria() {
   const [cobroDe, setCobroDe] = useState('');
   const [montoCobro, setMontoCobro] = useState('');
   const [metodoCobro, setMetodoCobro] = useState(METODOS[0]);
+  const [refCobro, setRefCobro] = useState('');
+  const [obsCobro, setObsCobro] = useState('');
   const [pagoDe, setPagoDe] = useState('');
   const [montoPago, setMontoPago] = useState('');
   const [metodoPago, setMetodoPago] = useState(METODOS[0]);
@@ -58,7 +61,15 @@ export default function Tesoreria() {
     }
     const igtf = metodoCobro === 'Divisas (IGTF)' ? red((monto * igtfPct) / 100) : 0;
     store.addRow('cobros', {
-      facturaNumero: String(f.numero), fecha: hoy(), monto, igtf, metodo: metodoCobro, creado: Date.now(),
+      facturaNumero: String(f.numero),
+      fecha: hoy(),
+      monto,
+      igtf,
+      metodo: metodoCobro,
+      referencia: refCobro,
+      observacion: obsCobro,
+      reciboNumero: siguienteNumero('seqRecibo', 'RC'),
+      creado: Date.now(),
     });
     store.setCell('facturas', id, 'cobrado', red(Number(f.cobrado ?? 0) + monto));
     const lineas: LineaAsiento[] = [
@@ -67,8 +78,29 @@ export default function Tesoreria() {
     ];
     if (igtf > 0) lineas.push({cuenta: '2102', debe: 0, haber: igtf});
     asiento(`Cobro factura ${f.numero} (${metodoCobro})`, lineas);
-    setCobroDe(''); setMontoCobro('');
-    alert('✅ Cobro registrado y asiento generado.');
+    setCobroDe(''); setMontoCobro(''); setRefCobro(''); setObsCobro('');
+    alert('✅ Cobro registrado y asiento generado. Imprime el recibo en "Últimos movimientos".');
+  };
+
+  const imprimirReciboDe = (m: Record<string, unknown>) => {
+    const fac = Object.values(facturas).find((f) => String(f.numero) === String(m.facturaNumero));
+    imprimirRecibo({
+      numero: String(m.reciboNumero ?? ''),
+      fecha: String(m.fecha),
+      clienteNombre: fac ? String(fac.clienteNombre) : '—',
+      clienteRif: fac ? String(fac.clienteRif ?? '') : '',
+      clienteDireccion: fac ? String(fac.clienteDireccion ?? '') : '',
+      clienteTelefono: fac ? String(fac.clienteTelefono ?? '') : '',
+      vendedor: fac ? String(fac.vendedorNombre ?? '') : '',
+      zona: fac ? String(fac.zonaNombre ?? '') : '',
+      documento: 'Factura ' + String(m.facturaNumero),
+      monto: Number(m.monto),
+      igtf: Number(m.igtf ?? 0),
+      metodo: String(m.metodo),
+      referencia: String(m.referencia ?? ''),
+      observacion: String(m.observacion ?? ''),
+      tasa: Number(store.getValue('tasaBCV') ?? 1),
+    });
   };
 
   const registrarCompra = () => {
@@ -150,7 +182,7 @@ export default function Tesoreria() {
               <div style={{whiteSpace: 'nowrap'}}>
                 <b>Saldo ${money(saldo)}</b>
                 {saldo > 0 && (
-                  <button className="exito" style={{marginLeft: 8}} onClick={() => {setCobroDe(id); setMontoCobro(String(saldo));}}>Cobrar</button>
+                  <button className="exito" style={{marginLeft: 8}} onClick={() => {setCobroDe(id); setMontoCobro(String(saldo)); setRefCobro(''); setObsCobro('');}}>Cobrar</button>
                 )}
               </div>
             </div>
@@ -160,6 +192,8 @@ export default function Tesoreria() {
                 <select value={metodoCobro} onChange={(e) => setMetodoCobro(e.target.value)}>
                   {METODOS.map((m) => <option key={m} value={m}>{m}</option>)}
                 </select>
+                <input placeholder="Referencia bancaria" value={refCobro} onChange={(e) => setRefCobro(e.target.value)} style={{flex: 2}} />
+                <input placeholder="Observación" value={obsCobro} onChange={(e) => setObsCobro(e.target.value)} style={{flex: 2}} />
                 <button className="exito" onClick={() => registrarCobro(id, saldo)}>Confirmar cobro</button>
                 <button className="peligro" onClick={() => setCobroDe('')}>Cancelar</button>
                 {metodoCobro === 'Divisas (IGTF)' && (
@@ -231,24 +265,32 @@ export default function Tesoreria() {
       <section className="tarjeta">
         <h2>🧾 Últimos movimientos</h2>
         <table>
-          <thead><tr><th>Tipo</th><th>Documento</th><th>Fecha</th><th>Monto $</th><th>Método</th></tr></thead>
+          <thead><tr><th>Tipo</th><th>Documento</th><th>Recibo</th><th>Fecha</th><th>Monto $</th><th>Método</th><th>Referencia</th><th></th></tr></thead>
           <tbody>
             {ultimosCobros.map(([id, m]) => (
               <tr key={'c' + id}>
                 <td>📥 Cobro</td>
                 <td>{String(m.facturaNumero)}</td>
+                <td><b>{String(m.reciboNumero ?? '') || '—'}</b></td>
                 <td>{String(m.fecha)}</td>
                 <td className="num">{money(Number(m.monto))}</td>
                 <td>{String(m.metodo)}</td>
+                <td className="nota">{String(m.referencia ?? '') || '—'}</td>
+                <td>
+                  <button className="primario" style={{padding: '6px 10px'}} onClick={() => imprimirReciboDe(m)}>🖨️ Recibo</button>
+                </td>
               </tr>
             ))}
             {ultimosPagos.map(([id, m]) => (
               <tr key={'p' + id}>
                 <td>📤 Pago</td>
                 <td>{String(m.compraNumero)}</td>
+                <td>—</td>
                 <td>{String(m.fecha)}</td>
                 <td className="num">{money(Number(m.monto))}</td>
                 <td>{String(m.metodo)}</td>
+                <td>—</td>
+                <td></td>
               </tr>
             ))}
           </tbody>

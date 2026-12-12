@@ -2,11 +2,14 @@ import {useState} from 'react';
 import {useTable, useValue} from 'tinybase/ui-react';
 import type {LineaAsiento} from '../store';
 import {store, money, red, hoy, siguienteNumero} from '../store';
+import {imprimirRecibo} from '../impresion';
 
 const METODOS = ['Efectivo Bs', 'Transferencia / Pago móvil Bs', 'Divisas (IGTF)'];
 
 export default function CxcNotas() {
   const pedidos = useTable('pedidos', store);
+  const clientes = useTable('clientes', store);
+  const zonas = useTable('zonas', store);
   const cobros = useTable('cobrosNotas', store);
   const tasa = Number(useValue('tasaBCV', store) ?? 1);
   const igtfPct = Number(useValue('igtf', store) ?? 3);
@@ -14,6 +17,10 @@ export default function CxcNotas() {
   const [cobroDe, setCobroDe] = useState('');
   const [monto, setMonto] = useState('');
   const [metodo, setMetodo] = useState(METODOS[0]);
+  const [referencia, setReferencia] = useState('');
+  const [observacion, setObservacion] = useState('');
+
+  const nombreZona = (id: string) => (id && zonas[id] ? String(zonas[id].nombre) : '');
 
   const notas = Object.entries(pedidos)
     .filter(([, p]) => String(p.notaNumero ?? '') !== '' && String(p.estado) !== 'Anulado')
@@ -26,6 +33,17 @@ export default function CxcNotas() {
       .reduce((s, n) => s + Math.max(n.saldo, 0), 0),
   );
 
+  const grupos = new Map<string, {zona: string; n: number; saldo: number}>();
+  for (const {p, saldo} of notas) {
+    const v = String(p.vendedorNombre || 'Sin vendedor');
+    const z = nombreZona(String(p.zonaId ?? ''));
+    const g = grupos.get(v) ?? {zona: z, n: 0, saldo: 0};
+    g.n += 1;
+    g.saldo = red(g.saldo + Math.max(saldo, 0));
+    if (!g.zona && z) g.zona = z;
+    grupos.set(v, g);
+  }
+
   const registrarCobro = (id: string, saldo: number) => {
     const p = pedidos[id];
     const m = red(Number(monto));
@@ -35,7 +53,16 @@ export default function CxcNotas() {
     }
     const igtf = metodo === 'Divisas (IGTF)' ? red((m * igtfPct) / 100) : 0;
     store.addRow('cobrosNotas', {
-      notaNumero: String(p.notaNumero), pedidoId: id, fecha: hoy(), monto: m, igtf, metodo, creado: Date.now(),
+      notaNumero: String(p.notaNumero),
+      pedidoId: id,
+      fecha: hoy(),
+      monto: m,
+      igtf,
+      metodo,
+      referencia,
+      observacion,
+      reciboNumero: siguienteNumero('seqRecibo', 'RC'),
+      creado: Date.now(),
     });
     store.setCell('pedidos', id, 'cobradoNota', red(Number(p.cobradoNota ?? 0) + m));
     const lineas: LineaAsiento[] = [
@@ -51,8 +78,32 @@ export default function CxcNotas() {
       origen: 'Automático',
       creado: Date.now(),
     });
-    setCobroDe(''); setMonto('');
-    alert('✅ Cobro registrado y asiento generado.');
+    setCobroDe(''); setMonto(''); setReferencia(''); setObservacion('');
+    alert('✅ Cobro registrado y asiento generado. Puedes imprimir el recibo en el historial de abajo.');
+  };
+
+  const imprimirReciboDe = (m: Record<string, unknown>) => {
+    const ped = pedidos[String(m.pedidoId ?? '')] ??
+      Object.values(pedidos).find((x) => String(x.notaNumero) === String(m.notaNumero));
+    const cli = ped ? clientes[String(ped.clienteId ?? '')] : undefined;
+    const zid = ped ? String(ped.zonaId ?? '') : '';
+    imprimirRecibo({
+      numero: String(m.reciboNumero ?? ''),
+      fecha: String(m.fecha),
+      clienteNombre: ped ? String(ped.clienteNombre) : '—',
+      clienteRif: cli ? String(cli.rif) : '',
+      clienteDireccion: cli ? String(cli.direccion) : '',
+      clienteTelefono: cli ? String(cli.telefono) : '',
+      vendedor: ped ? String(ped.vendedorNombre ?? '') : '',
+      zona: zid ? nombreZona(zid) : '',
+      documento: 'Nota de entrega ' + String(m.notaNumero),
+      monto: Number(m.monto),
+      igtf: Number(m.igtf ?? 0),
+      metodo: String(m.metodo),
+      referencia: String(m.referencia ?? ''),
+      observacion: String(m.observacion ?? ''),
+      tasa: Number(store.getValue('tasaBCV') ?? 1),
+    });
   };
 
   const historial = Object.entries(cobros).sort(
@@ -64,7 +115,23 @@ export default function CxcNotas() {
       <section className="tarjeta" style={{marginBottom: 14}}>
         <h2>💰 Por cobrar en notas de entrega</h2>
         <p style={{fontSize: '1.6rem', margin: 0}}><b>${money(porCobrar)}</b></p>
-        <p className="nota">≈ Bs {money(red(porCobrar * tasa))} · No incluye notas ya facturadas (esas se cobran en Tesorería).</p>
+        <p className="nota">≈ Bs {money(red(porCobrar * tasa))} · No incluye notas ya facturadas (esas se cobran en Fiscal).</p>
+      </section>
+
+      <section className="tarjeta">
+        <h2>👥 Resumen por vendedor</h2>
+        <div style={{display: 'flex', gap: 12, flexWrap: 'wrap'}}>
+          {[...grupos.entries()].map(([vendedor, g]) => (
+            <section key={vendedor} className="tarjeta" style={{flex: '1 1 220px', marginBottom: 0}}>
+              <h2>👤 {vendedor}</h2>
+              {g.zona && <p className="nota">🗺️ {g.zona}</p>}
+              <p style={{margin: '6px 0'}}>📄 Notas: <b>{g.n}</b></p>
+              <p style={{fontSize: '1.3rem', margin: '6px 0'}}><b>${money(g.saldo)}</b></p>
+              <p className="nota">≈ Bs {money(red(g.saldo * tasa))} por cobrar</p>
+            </section>
+          ))}
+          {grupos.size === 0 && <p className="vacio">Aún no hay notas de entrega registradas.</p>}
+        </div>
       </section>
 
       <section className="tarjeta">
@@ -83,6 +150,7 @@ export default function CxcNotas() {
                     {saldo <= 0 ? 'Cobrada' : 'Pendiente'}
                   </span>
                   {facturado && <span className="badge facturado">Facturada</span>}
+                  <span className="badge pendiente">👤 {String(p.vendedorNombre || '—')}</span>
                   <div className="nota">
                     Pedido {String(p.numero)} · Total ${money(Number(p.total))} · Cobrado ${money(Number(p.cobradoNota ?? 0))}
                   </div>
@@ -90,7 +158,7 @@ export default function CxcNotas() {
                 <div style={{whiteSpace: 'nowrap'}}>
                   <b>Saldo ${money(saldo)}</b>
                   {!facturado && saldo > 0 && (
-                    <button className="exito" style={{marginLeft: 8}} onClick={() => {setCobroDe(id); setMonto(String(saldo));}}>
+                    <button className="exito" style={{marginLeft: 8}} onClick={() => {setCobroDe(id); setMonto(String(saldo)); setReferencia(''); setObservacion('');}}>
                       Cobrar
                     </button>
                   )}
@@ -102,6 +170,8 @@ export default function CxcNotas() {
                   <select value={metodo} onChange={(e) => setMetodo(e.target.value)}>
                     {METODOS.map((m) => <option key={m} value={m}>{m}</option>)}
                   </select>
+                  <input placeholder="Referencia bancaria (ej. últ. 8 dígitos o Nº de operación)" value={referencia} onChange={(e) => setReferencia(e.target.value)} style={{flex: 2}} />
+                  <input placeholder="Observación (ej. pago parcial, cheque N°…)" value={observacion} onChange={(e) => setObservacion(e.target.value)} style={{flex: 2}} />
                   <button className="exito" onClick={() => registrarCobro(id, saldo)}>Confirmar cobro</button>
                   <button className="peligro" onClick={() => setCobroDe('')}>Cancelar</button>
                   {metodo === 'Divisas (IGTF)' && (
@@ -113,23 +183,29 @@ export default function CxcNotas() {
           );
         })}
         <p className="nota">
-          El cobro genera asiento automático: Caja al Debe, Ventas al Haber (y IGTF por pagar si cobras en divisas).
-          Si la nota se factura después, su saldo pendiente pasa a manejarse en <b>Tesorería</b> y los cobros de aquí quedan como historial.
+          El cobro genera asiento automático (Caja al Debe, Ventas al Haber, IGTF si es en divisas) y un
+          <b> recibo de cobro numerado (RC-…)</b> listo para imprimir con los datos del cliente y del vendedor.
         </p>
       </section>
 
       <section className="tarjeta">
         <h2>🧾 Historial de cobros de notas</h2>
         <table>
-          <thead><tr><th>Nota</th><th>Fecha</th><th>Monto $</th><th>IGTF $</th><th>Método</th></tr></thead>
+          <thead><tr><th>Recibo</th><th>Nota</th><th>Fecha</th><th>Monto $</th><th>Método</th><th>Referencia</th><th></th></tr></thead>
           <tbody>
             {historial.map(([id, m]) => (
               <tr key={id}>
+                <td><b>{String(m.reciboNumero ?? '') || '—'}</b></td>
                 <td>{String(m.notaNumero)}</td>
                 <td>{String(m.fecha)}</td>
                 <td className="num">{money(Number(m.monto))}</td>
-                <td className="num">{Number(m.igtf) ? money(Number(m.igtf)) : '—'}</td>
                 <td>{String(m.metodo)}</td>
+                <td className="nota">{String(m.referencia ?? '') || '—'}</td>
+                <td>
+                  <button className="primario" style={{padding: '6px 10px'}} onClick={() => imprimirReciboDe(m)}>
+                    🖨️ Recibo
+                  </button>
+                </td>
               </tr>
             ))}
           </tbody>
