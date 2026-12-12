@@ -32,6 +32,18 @@ export type DatosRecibo = {
   tasa: number;
 };
 
+export type FilaCobranza = {
+  origen: string; documento: string; recibo: string; fecha: string;
+  cliente: string; clienteRif: string; vendedor: string; zona: string;
+  metodo: string; referencia: string; observacion: string;
+  monto: number; igtf: number; creado: number;
+};
+export type GrupoCobranza = {vendedor: string; zona: string; filas: FilaCobranza[]; total: number; igtf: number};
+export type DatosReporteCobranzas = {
+  fechaEmision: string; periodo: string; filtros: string;
+  grupos: GrupoCobranza[]; total: number; igtf: number; tasa: number;
+};
+
 export const datosEmpresa = () => ({
   empresa: String(store.getValue('empresa') ?? ''),
   rifEmpresa: String(store.getValue('rifEmpresa') ?? ''),
@@ -246,6 +258,66 @@ export function imprimirRecibo(d: DatosRecibo) {
     <div class="ley">Comprobante interno de cobro. No es un documento fiscal.</div>`;
 
   imprimirHTML('RECIBO DE COBRO ' + d.numero, cuerpo, media);
+}
+
+export function imprimirReporteCobranzas(d: DatosReporteCobranzas) {
+  const media = String(store.getValue('papel') ?? 'carta') === 'media';
+  const e = datosEmpresa();
+  const bs = (n: number) => money(red(n * d.tasa));
+
+  const gruposHtml = d.grupos
+    .map(
+      (g) => `
+      <div class="rutatit">VENDEDOR: ${esc(g.vendedor)}${g.zona ? ' · ZONA: ' + esc(g.zona) : ''} · Cobros: ${g.filas.length} · Total $ ${money(g.total)}</div>
+      <table class="items">
+        <thead><tr><th>Fecha</th><th>Recibo</th><th>Doc.</th><th>Cliente</th><th>Método / Referencia</th><th>Monto $</th><th>IGTF $</th><th>Bs</th></tr></thead>
+        <tbody>
+          ${g.filas
+            .map(
+              (f) => `<tr>
+                <td class="c">${esc(f.fecha)}</td>
+                <td class="c">${esc(f.recibo || '—')}</td>
+                <td class="c">${esc(f.origen === 'Factura' ? 'F' : 'NE')}-${esc(f.documento)}</td>
+                <td>${esc(f.cliente)}</td>
+                <td>${esc(f.metodo)}${f.referencia ? '<br>Ref: ' + esc(f.referencia) : ''}</td>
+                <td class="r"><b>${money(f.monto)}</b></td>
+                <td class="r">${f.igtf ? money(f.igtf) : '—'}</td>
+                <td class="r">${bs(f.monto)}</td>
+              </tr>`,
+            )
+            .join('')}
+          <tr class="gran"><td colspan="5">Subtotal vendedor</td><td class="r">${money(g.total)}</td><td class="r">${g.igtf ? money(g.igtf) : '—'}</td><td class="r">${bs(g.total)}</td></tr>
+        </tbody>
+      </table>`,
+    )
+    .join('');
+
+  const cuerpo = `
+    <div class="cab">
+      <div class="emisor">
+        <div class="nom">${esc(e.empresa)}</div>
+        <div><b>RIF:</b> ${esc(e.rifEmpresa)}</div>
+        <div>${esc(e.direccionEmpresa)}</div>
+        <div>${e.telefonoEmpresa ? 'Tel: ' + esc(e.telefonoEmpresa) : ''}</div>
+      </div>
+      <div class="docbox">
+        <div class="tit">REPORTE DE COBRANZAS</div>
+        <div><b>Emisión:</b> ${esc(d.fechaEmision)}</div>
+      </div>
+    </div>
+    <div class="cliente">
+      <div><b>PERÍODO:</b> ${esc(d.periodo)}</div>
+      ${d.filtros ? `<div><b>FILTROS:</b> ${esc(d.filtros)}</div>` : ''}
+      <div><b>TASA BCV:</b> ${money(d.tasa)} Bs/USD</div>
+    </div>
+    ${gruposHtml}
+    <table class="tot">
+      <tr class="gran"><td>TOTAL COBRADO</td><td class="r">$ ${money(d.total)}</td><td class="r">${bs(d.total)}</td></tr>
+      <tr><td>IGTF aplicado</td><td class="r">$ ${money(d.igtf)}</td><td class="r">${bs(d.igtf)}</td></tr>
+    </table>
+    <div class="ley">Reporte interno de cobranzas (facturas y notas de entrega). Montos en Bs calculados a la tasa BCV vigente al momento de emisión.</div>`;
+
+  imprimirHTML('REPORTE DE COBRANZAS ' + d.fechaEmision, cuerpo, media);
 }
 
 function imprimirHTML(titulo: string, cuerpo: string, media: boolean) {

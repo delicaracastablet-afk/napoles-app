@@ -15,11 +15,12 @@ import Cotizaciones from './modulos/Cotizaciones';
 import Facturacion from './modulos/Facturacion';
 import Devoluciones from './modulos/Devoluciones';
 import Tesoreria from './modulos/Tesoreria';
+import Cobranzas from './modulos/Cobranzas';
 import CxcNotas from './modulos/CxcNotas';
 import Contabilidad from './modulos/Contabilidad';
 import Usuarios from './modulos/Usuarios';
 
-const PESTANAS_MASTER = ['Pedidos', 'Control Notas', 'Rutas', 'Cotizaciones', 'Facturación', 'Devoluciones', 'Fiscal', 'CxC Notas', 'Productos', 'Clientes', 'Proveedores', 'Zonas', 'Contabilidad', 'Usuarios', 'Configuración'] as const;
+const PESTANAS_MASTER = ['Pedidos', 'Control Notas', 'Rutas', 'Cotizaciones', 'Facturación', 'Devoluciones', 'Fiscal', 'Cobranzas', 'CxC Notas', 'Productos', 'Clientes', 'Proveedores', 'Zonas', 'Contabilidad', 'Usuarios', 'Configuración'] as const;
 type Pestana = (typeof PESTANAS_MASTER)[number];
 
 const ETIQUETAS: Record<EstadoNube, string> = {
@@ -114,6 +115,7 @@ export default function App() {
         {esMaster && activa === 'Facturación' && <Facturacion />}
         {esMaster && activa === 'Devoluciones' && <Devoluciones />}
         {esMaster && activa === 'Fiscal' && <Tesoreria />}
+        {esMaster && activa === 'Cobranzas' && <Cobranzas />}
         {esMaster && activa === 'CxC Notas' && <CxcNotas />}
         {esMaster && activa === 'Productos' && <Productos />}
         {esMaster && activa === 'Clientes' && <Clientes />}
