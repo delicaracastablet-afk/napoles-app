@@ -22,6 +22,7 @@ export default function Tesoreria() {
   const [metodoCobro, setMetodoCobro] = useState(METODOS[0]);
   const [refCobro, setRefCobro] = useState('');
   const [obsCobro, setObsCobro] = useState('');
+  const [busqueda, setBusqueda] = useState('');
   const [pagoDe, setPagoDe] = useState('');
   const [montoPago, setMontoPago] = useState('');
   const [metodoPago, setMetodoPago] = useState(METODOS[0]);
@@ -51,6 +52,15 @@ export default function Tesoreria() {
     .map(([id, c]) => ({id, c, saldo: red(Number(c.total) - Number(c.pagado ?? 0))}));
   const totalCxC = red(porCobrar.reduce((s, x) => s + Math.max(x.saldo, 0), 0));
   const totalCxP = red(porPagar.reduce((s, x) => s + Math.max(x.saldo, 0), 0));
+
+  const q = busqueda.trim().toLowerCase();
+  const porCobrarFiltrada = q
+    ? porCobrar.filter(
+        ({f}) =>
+          String(f.numero).toLowerCase().includes(q) ||
+          String(f.clienteNombre).toLowerCase().includes(q),
+      )
+    : porCobrar;
 
   const registrarCobro = (id: string, saldo: number) => {
     const f = facturas[id];
@@ -169,9 +179,26 @@ export default function Tesoreria() {
       </div>
 
       <section className="tarjeta">
-        <h2>📥 Cuentas por Cobrar (facturas a crédito)</h2>
-        {porCobrar.length === 0 && <p className="vacio">No hay facturas a crédito. Emite una en Facturación con condición "Crédito".</p>}
-        {porCobrar.map(({id, f, saldo}) => (
+        <h2>📥 Cuentas por Cobrar (facturas a crédito) ({porCobrarFiltrada.length}{q ? ` de ${porCobrar.length}` : ''})</h2>
+        <div className="formulario">
+          <input
+            placeholder="🔎 Buscar por Nº de factura o cliente… (ej. F-000051, jose)"
+            value={busqueda}
+            onChange={(e) => setBusqueda(e.target.value)}
+            style={{flex: 3}}
+          />
+          {q && (
+            <button className="peligro" onClick={() => setBusqueda('')}>✕ Limpiar</button>
+          )}
+        </div>
+        {porCobrarFiltrada.length === 0 && (
+          <p className="vacio">
+            {q
+              ? 'Sin coincidencias. Prueba con otro número o nombre, o pulsa ✕ Limpiar.'
+              : 'No hay facturas a crédito. Emite una en Facturación con condición "Crédito".'}
+          </p>
+        )}
+        {porCobrarFiltrada.map(({id, f, saldo}) => (
           <div key={id}>
             <div className="fila-pedido">
               <div>

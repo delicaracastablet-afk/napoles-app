@@ -19,6 +19,7 @@ export default function CxcNotas() {
   const [metodo, setMetodo] = useState(METODOS[0]);
   const [referencia, setReferencia] = useState('');
   const [observacion, setObservacion] = useState('');
+  const [busqueda, setBusqueda] = useState('');
 
   const nombreZona = (id: string) => (id && zonas[id] ? String(zonas[id].nombre) : '');
 
@@ -27,6 +28,16 @@ export default function CxcNotas() {
     .map(([id, p]) => ({id, p, saldo: red(Number(p.total) - Number(p.cobradoNota ?? 0))}))
     .sort((a, b) => Number(b.p.creado ?? 0) - Number(a.p.creado ?? 0));
 
+  const q = busqueda.trim().toLowerCase();
+  const notasFiltradas = q
+    ? notas.filter(
+        ({p}) =>
+          String(p.clienteNombre).toLowerCase().includes(q) ||
+          String(p.notaNumero ?? '').toLowerCase().includes(q) ||
+          String(p.numero).toLowerCase().includes(q),
+      )
+    : notas;
+
   const porCobrar = red(
     notas
       .filter((n) => String(n.p.estado) !== 'Facturado')
@@ -34,7 +45,7 @@ export default function CxcNotas() {
   );
 
   const grupos = new Map<string, {zona: string; n: number; saldo: number}>();
-  for (const {p, saldo} of notas) {
+  for (const {p, saldo} of notasFiltradas) {
     const v = String(p.vendedorNombre || 'Sin vendedor');
     const z = nombreZona(String(p.zonaId ?? ''));
     const g = grupos.get(v) ?? {zona: z, n: 0, saldo: 0};
@@ -113,13 +124,13 @@ export default function CxcNotas() {
   return (
     <>
       <section className="tarjeta" style={{marginBottom: 14}}>
-        <h2>💰 Por cobrar en notas de entrega</h2>
+        <h2>💰 Por cobrar en notas de entrega (total general)</h2>
         <p style={{fontSize: '1.6rem', margin: 0}}><b>${money(porCobrar)}</b></p>
         <p className="nota">≈ Bs {money(red(porCobrar * tasa))} · No incluye notas ya facturadas (esas se cobran en Fiscal).</p>
       </section>
 
       <section className="tarjeta">
-        <h2>👥 Resumen por vendedor</h2>
+        <h2>👥 Resumen por vendedor {q && <span className="badge pendiente">🔎 filtro activo</span>}</h2>
         <div style={{display: 'flex', gap: 12, flexWrap: 'wrap'}}>
           {[...grupos.entries()].map(([vendedor, g]) => (
             <section key={vendedor} className="tarjeta" style={{flex: '1 1 220px', marginBottom: 0}}>
@@ -130,16 +141,35 @@ export default function CxcNotas() {
               <p className="nota">≈ Bs {money(red(g.saldo * tasa))} por cobrar</p>
             </section>
           ))}
-          {grupos.size === 0 && <p className="vacio">Aún no hay notas de entrega registradas.</p>}
+          {grupos.size === 0 && (
+            <p className="vacio">
+              {q ? 'Ninguna nota coincide con la búsqueda.' : 'Aún no hay notas de entrega registradas.'}
+            </p>
+          )}
         </div>
       </section>
 
       <section className="tarjeta">
-        <h2>📄 Cuentas por cobrar — Notas de entrega ({notas.length})</h2>
-        {notas.length === 0 && (
-          <p className="vacio">Aún no hay notas de entrega. Se generan al pulsar 🖨️ Nota entrega en la pestaña Pedidos.</p>
+        <h2>📄 Cuentas por cobrar — Notas de entrega ({notasFiltradas.length}{q ? ` de ${notas.length}` : ''})</h2>
+        <div className="formulario">
+          <input
+            placeholder="🔎 Buscar por cliente, Nº de nota o Nº de pedido… (ej. jose, NE-000003, P-000012)"
+            value={busqueda}
+            onChange={(e) => setBusqueda(e.target.value)}
+            style={{flex: 3}}
+          />
+          {q && (
+            <button className="peligro" onClick={() => setBusqueda('')}>✕ Limpiar</button>
+          )}
+        </div>
+        {notasFiltradas.length === 0 && (
+          <p className="vacio">
+            {q
+              ? 'Sin coincidencias. Prueba con otro nombre o número, o pulsa ✕ Limpiar.'
+              : 'Aún no hay notas de entrega. Se generan al pulsar 🖨️ Nota entrega en la pestaña Pedidos.'}
+          </p>
         )}
-        {notas.map(({id, p, saldo}) => {
+        {notasFiltradas.map(({id, p, saldo}) => {
           const facturado = String(p.estado) === 'Facturado';
           return (
             <div key={id}>
@@ -183,8 +213,8 @@ export default function CxcNotas() {
           );
         })}
         <p className="nota">
-          El cobro genera asiento automático (Caja al Debe, Ventas al Haber, IGTF si es en divisas) y un
-          <b> recibo de cobro numerado (RC-…)</b> listo para imprimir con los datos del cliente y del vendedor.
+          El buscador filtra al instante por cliente, número de nota o número de pedido, y las tarjetas por vendedor
+          se recalculan con lo filtrado. El total general de arriba siempre muestra toda la cartera.
         </p>
       </section>
 
